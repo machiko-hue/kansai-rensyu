@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>関西弁イントネーション練習</title>
+<meta name="claude:search" content="関西弁のイントネーションを練習するツール。お手本の声と自分の声を録音し、声の高さの動き（ピッチ曲線）を重ねて表示して、どれだけ近いかを点数で示す。フレーズごとにお手本を保存して繰り返し練習できる、音声ピッチ比較アプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 気さくで実用的。練習ノートのように手早く使える
+   IDEA: 声の高さを線で描く「音の地図」。お手本(墨)と自分(朱)を重ねる
+   PICTURE: 画面上部の大きなピッチ曲線グラフそのもの
+   COLOUR/TYPE: 白地・墨・朱 #d7262e・薄灰。Zen Kaku Gothic New
+   LAYOUT: 1カラム、スマホ優先。一覧 → フレーズ練習画面 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#151515,#f1f1f1);--sub:light-dark(#6b6b6b,#a5a5a5);--line:light-dark(#e6e6e6,#2c2c2c);--card:light-dark(#f6f6f4,#1d1d1d);--red:#d7262e;--ref:light-dark(#151515,#f1f1f1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:20px max(4vw,16px) 60px}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.1;margin:8px 0 4px;font-weight:900}
+h2{font-size:20px;margin:28px 0 10px}
+p.lead{color:var(--sub);margin:0 0 18px}
+button,.btn{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:700}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.rec{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1s infinite}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@keyframes pulse{50%{opacity:.6}}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{font-size:13px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:var(--card);cursor:pointer;border:1.5px solid transparent}
+.item:hover{border-color:var(--line)}
+.item b{font-size:19px}
+.score{font-size:22px;font-weight:900;color:var(--red);white-space:nowrap}
+.score small{font-size:12px;color:var(--sub);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:36px;padding:4px 12px;font-size:14px;border-color:var(--line);font-weight:400}
+.empty{padding:24px;text-align:center;color:var(--sub);background:var(--card);border-radius:12px}
+.warn{padding:12px 14px;border-radius:10px;background:light-dark(#fff3f3,#2a1515);font-size:14px;margin-bottom:16px}
+</style>
+<section id="home">
+  <h1>関西弁イントネーション練習</h1>
+  <p class="lead">お手本の声と自分の声の「高さの動き」を重ねて比べます。</p>
+  <div id="micWarn" class="warn" hidden>この画面ではマイクが使えないため、録音はスマホの録音アプリ経由（ファイル選択）になります。</div>
+  <ul class="list" id="list"></ul>
+  <h2>フレーズを追加</h2>
+  <div class="row"><input type="text" id="newText" placeholder="例：なんでやねん" style="flex:1 1 200px"><button class="pri" id="addBtn">追加</button></div>
+  <div class="chips" id="chips"></div>
+  <p class="note" style="margin-top:18px">コツ：関西弁は、東京で低く始まる単語が高く始まることが多いと言われます。お手本は関西出身の人に吹き込んでもらうか、動画の音声を録音して使ってください。</p>
+</section>
+
+<style>
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.top button{min-height:40px;padding:4px 12px}
+.fig{position:relative;height:clamp(220px,45vw,300px);background:var(--card);border-radius:14px;margin:12px 0 6px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--sub)}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.big{display:flex;align-items:baseline;gap:10px;margin:14px 0 4px}
+.big .n{font-size:clamp(44px,12vw,64px);font-weight:900;line-height:1;color:var(--red)}
+.fb{margin:6px 0 0;padding-left:1.2em}
+.box{border-top:1.5px solid var(--line);padding-top:6px}
+.trim{display:grid;gap:4px;margin-top:8px}
+.trim label{font-size:13px;color:var(--sub);display:flex;gap:8px;align-items:center}
+.trim input{flex:1}
+.wave{height:60px;position:relative;background:var(--card);border-radius:10px}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%}
+.hist{display:flex;gap:4px;align-items:flex-end;height:60px;margin-top:8px}
+.hist div{flex:1;max-width:22px;background:var(--red);border-radius:3px 3px 0 0;opacity:.8}
+.del{border-color:var(--line);color:var(--sub);font-weight:400}
+</style>
+<section id="detail" hidden>
+  <div class="top"><button id="back">← 一覧</button></div>
+  <h1 id="dTitle"></h1>
+
+  <div class="fig"><canvas id="plot"></canvas></div>
+  <div class="legend"><span><i style="background:var(--ref)"></i>お手本</span><span><i style="background:var(--red)"></i>あなた</span></div>
+  <div id="result"></div>
+
+  <h2>練習する</h2>
+  <div class="row">
+    <button id="playRef">▶ お手本を聞く</button>
+    <button class="pri" id="recMe">● 自分を録音</button>
+    <label class="btn" id="fileMeL" style="display:inline-flex;align-items:center">ファイルから<input type="file" id="fileMe" accept="audio/*" capture hidden></label>
+    <button id="playMe" disabled>▶ 自分の声</button>
+  </div>
+  <p class="note">お手本と同じくらいの速さ・長さで言うと比べやすくなります。声の高さは自動でそろえるので、男女差は気にしなくて大丈夫です。</p>
+  <div id="histWrap"></div>
+
+  <div class="box">
+    <h2>お手本の声</h2>
+    <div class="row">
+      <button id="recRef">● お手本を録音</button>
+      <label class="btn" style="display:inline-flex;align-items:center">音声ファイルを選ぶ<input type="file" id="fileRef" accept="audio/*,video/*" hidden></label>
+    </div>
+    <div id="trimBox" hidden>
+      <div class="wave" style="margin-top:12px"><canvas id="wave"></canvas></div>
+      <div class="trim">
+        <label>開始<input type="range" id="tS" min="0" max="1000" value="0"></label>
+        <label>終了<input type="range" id="tE" min="0" max="1000" value="1000"></label>
+      </div>
+      <p class="note">長い音声は、フレーズの部分だけになるよう範囲を調整してください。</p>
+    </div>
+    <p style="margin-top:24px"><button class="del" id="delBtn">このフレーズを削除</button></p>
+  </div>
+</section>
+
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUGG=['おおきに','なんでやねん','ほんまに？','あかんで','知らんけど','めっちゃええやん','せやな','ちゃうちゃう'];
+let phrases=[],cur=null,ctx=null,recorder=null,recTarget=null,recTimer=null;
+let refPitch=null,mePitch=null,meBlob=null,refBuf=null;
+
+/* ---------- 保存（IndexedDB、失敗時はメモリのみ） ---------- */
+let db=null;
+function openDB(){return new Promise(r=>{try{const q=indexedDB.open('kansai-pitch',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
+function loadAll(){return new Promise(r=>{if(!db)return r([]);try{const q=db.transaction('p').objectStore('p').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])}catch(e){r([])}})}
+function save(p){try{if(db)db.transaction('p','readwrite').objectStore('p').put(p)}catch(e){}}
+function remove(id){try{if(db)db.transaction('p','readwrite').objectStore('p').delete(id)}catch(e){}}
+
+function ac(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();return ctx}
+
+/* ---------- ピッチ抽出 ---------- */
+function pitchTrack(buf,s0=0,s1=1){
+  const sr0=buf.sampleRate;let x=buf.getChannelData(0);
+  const a=Math.floor(x.length*s0),b=Math.floor(x.length*s1);x=x.subarray(a,b);
+  const k=Math.max(1,Math.floor(sr0/11025)),sr=sr0/k,n=Math.floor(x.length/k),d=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let j=0;j<k;j++)s+=x[i*k+j];d[i]=s/k}
+  const W=Math.round(sr*.04),H=Math.round(sr*.01),lo=Math.floor(sr/500),hi=Math.ceil(sr/70);
+  const fr=[],rms=[];
+  for(let p=0;p+W+hi<n;p+=H){let e=0;for(let i=0;i<W;i++)e+=d[p+i]*d[p+i];rms.push(Math.sqrt(e/W))}
+  const mx=Math.max(...rms,1e-9);
+  let idx=0;
+  for(let p=0;p+W+hi<n;p+=H,idx++){
+    if(rms[idx]<mx*.12||rms[idx]<.004){fr.push(null);continue}
+    let best=0,bl=0;const r=[];
+    for(let l=lo;l<=hi;l++){let s=0,e1=0,e2=0;for(let i=0;i<W;i++){const u=d[p+i],v=d[p+i+l];s+=u*v;e1+=u*u;e2+=v*v}
+      const c=s/Math.sqrt(e1*e2+1e-12);r[l]=c;if(c>best){best=c;bl=l}}
+    if(best<.55){fr.push(null);continue}
+    let L=bl;if(bl>lo&&bl<hi){const y0=r[bl-1],y1=r[bl],y2=r[bl+1],dn=y0-2*y1+y2;if(dn)L=bl+.5*(y0-y2)/dn}
+    fr.push(sr/L)}
+  // オクターブ誤りの補正とメディアン平滑化
+  const v=fr.filter(f=>f).sort((a,b)=>a-b);if(v.length<5)return null;
+  const med=v[v.length>>1];
+  for(let i=0;i<fr.length;i++){let f=fr[i];if(!f)continue;if(f>med*1.8)f/=2;else if(f<med*.55)f*=2;fr[i]=f}
+  const sm=fr.map((f,i)=>{if(!f)return null;const w=[];for(let j=i-2;j<=i+2;j++)if(fr[j])w.push(fr[j]);w.sort((a,b)=>a-b);return w[w.length>>1]});
+  let s=0,e=sm.length-1;while(s<e&&!sm[s])s++;while(e>s&&!sm[e])e--;
+  const seg=sm.slice(s,e+1),v2=seg.filter(f=>f).sort((a,b)=>a-b),m2=v2[v2.length>>1];
+  return seg.map(f=>f?12*Math.log2(f/m2):null); // 半音（話者の中央値=0）
+}
+function fill(a){const o=a.slice();let last=null;for(let i=0;i<o.length;i++){if(o[i]!=null){if(last!=null&&i-last>1)for(let j=last+1;j<i;j++)o[j]=o[last]+(o[i]-o[last])*(j-last)/(i-last);last=i}}
+  const f=o.findIndex(v=>v!=null);for(let i=0;i<f;i++)o[i]=o[f];for(let i=o.length-1;i>=0&&o[i]==null;i--)o[i]=o[last];return o}
+function resample(a,N){const o=[];for(let i=0;i<N;i++){const t=i*(a.length-1)/(N-1),j=Math.floor(t),f=t-j;o.push(a[j]*(1-f)+(a[Math.min(j+1,a.length-1)])*f)}return o}
+
+/* ---------- 比較（DTW） ---------- */
+function compare(ref,me){
+  const N=60,A=resample(fill(ref),N),B=resample(fill(me),N),inf=1e9;
+  const D=Array.from({length:N+1},()=>new Float64Array(N+1).fill(inf));D[0][0]=0;const band=12;
+  for(let i=1;i<=N;i++)for(let j=Math.max(1,i-band);j<=Math.min(N,i+band);j++){const c=Math.abs(A[i-1]-B[j-1]);D[i][j]=c+Math.min(D[i-1][j],D[i][j-1],D[i-1][j-1])}
+  let i=N,j=N;const path=[];while(i>0&&j>0){path.push([i-1,j-1]);const m=Math.min(D[i-1][j-1],D[i-1][j],D[i][j-1]);if(m===D[i-1][j-1]){i--;j--}else if(m===D[i-1][j])i--;else j--}
+  path.reverse();
+  const avg=path.reduce((s,[a,b])=>s+Math.abs(A[a]-B[b]),0)/path.length;
+  const score=Math.max(0,Math.min(100,Math.round(100-avg*22)));
+  // 4区間ごとのずれ
+  const parts=[0,0,0,0],cnt=[0,0,0,0];for(const [a,b] of path){const q=Math.min(3,Math.floor(a/N*4));parts[q]+=B[b]-A[a];cnt[q]++}
+  const nm=['出だし','前半','後半','語尾'],fb=[];
+  parts.forEach((s,q)=>{const d=s/(cnt[q]||1);if(d>1.5)fb.push(`${nm[q]}が高すぎます（約${d.toFixed(1)}半音）`);else if(d<-1.5)fb.push(`${nm[q]}が低すぎます（約${(-d).toFixed(1)}半音）`)});
+  return {score,fb,avg}
+}
+
+/* ---------- 描画 ---------- */
+function drawPlot(){
+  const c=$('plot'),W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;
+  const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.body),ink=cs.getPropertyValue('--ref').trim()||'#151515',ln=cs.getPropertyValue('--line').trim()||'#ddd';
+  const all=[...(refPitch||[]),...(mePitch||[])].filter(v=>v!=null);
+  const lim=Math.max(6,...all.map(Math.abs))+1,px=16,py=18,y=v=>H/2-v/lim*(H/2-py);
+  g.strokeStyle=ln;g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(px,H/2);g.lineTo(W-px,H/2);g.stroke();g.setLineDash([]);
+  g.fillStyle=cs.getPropertyValue('--sub');g.font='12px sans-serif';g.fillText('高',4,14);g.fillText('低',4,H-6);
+  const line=(a,col,w)=>{if(!a)return;g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();let pen=false;
+    a.forEach((v,i)=>{const X=px+(W-2*px)*i/(a.length-1||1);if(v==null){pen=false;return}pen?g.lineTo(X,y(v)):g.moveTo(X,y(v));pen=true});g.stroke()};
+  line(refPitch,ink,4);line(mePitch,'#d7262e',3);
+  if(!refPitch&&!mePitch){g.fillStyle=cs.getPropertyValue('--sub');g.font='15px sans-serif';g.textAlign='center';g.fillText('まずは下の「お手本の声」を入れてください',W/2,H/2-12);g.textAlign='start'}
+}
+new ResizeObserver(()=>{if(!$('detail').hidden){drawPlot();drawWave()}}).observe($('plot'));
+
+function drawWave(){
+  if(!refBuf||$('trimBox').hidden)return;const c=$('wave'),W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;
+  const g=c.getContext('2d');g.scale(dpr,dpr);const d=refBuf.getChannelData(0),st=Math.max(1,Math.floor(d.length/W));
+  const s0=+$('tS').value/1000,s1=+$('tE').value/1000;
+  for(let x=0;x<W;x++){let m=0;for(let i=x*st;i<(x+1)*st&&i<d.length;i+=4)m=Math.max(m,Math.abs(d[i]));const inR=x/W>=s0&&x/W<=s1;
+    g.fillStyle=inR?'#d7262e':'#9995';const h=Math.max(1,m*H);g.fillRect(x,(H-h)/2,1,h)}
+}
+
+/* ---------- 一覧 ---------- */
+function renderList(){
+  $('list').innerHTML=phrases.length?phrases.map(p=>{const best=p.attempts?.length?Math.max(...p.attempts.map(a=>a.score)):null;
+    return `<li class="item" data-id="${esc(p.id)}"><div><b>${esc(p.text)}</b><div class="note">${p.ref?'お手本あり':'お手本未登録'}・練習${p.attempts?.length||0}回</div></div>
+    <div class="score">${best==null?'<small>未練習</small>':best+'<small> 点</small>'}</div></li>`}).join(''):'<li class="empty">まだフレーズがありません。下から追加してください。</li>';
+  $('chips').innerHTML=SUGG.filter(s=>!phrases.some(p=>p.text===s)).map(s=>`<button data-s="${esc(s)}">${esc(s)}</button>`).join('');
+}
+$('list').onclick=e=>{const li=e.target.closest('.item');if(li)openPhrase(li.dataset.id)};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b)add(b.dataset.s)};
+$('addBtn').onclick=()=>{const t=$('newText').value.trim();if(t){add(t);$('newText').value=''}};
+$('newText').onkeydown=e=>{if(e.key==='Enter')$('addBtn').click()};
+function add(t){const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t,ref:null,trim:[0,1],attempts:[],created:Date.now()};phrases.unshift(p);save(p);openPhrase(p.id)}
+
+/* ---------- 詳細 ---------- */
+async function openPhrase(id){
+  cur=phrases.find(p=>p.id===id);if(!cur)return;
+  $('home').hidden=true;$('detail').hidden=false;scrollTo(0,0);location.hash='p-'+id.replace(/[^a-z0-9]/gi,'');
+  $('dTitle').textContent=cur.text;refPitch=mePitch=meBlob=refBuf=null;$('result').innerHTML='';$('playMe').disabled=true;
+  $('trimBox').hidden=true;$('tS').value=Math.round(cur.trim[0]*1000);$('tE').value=Math.round(cur.trim[1]*1000);
+  if(cur.ref){try{refBuf=await ac().decodeAudioData(await cur.ref.arrayBuffer());$('trimBox').hidden=false;refPitch=pitchTrack(refBuf,cur.trim[0],cur.trim[1])}catch(e){}}
+  updRefBtns();renderHist();drawPlot();drawWave();
+}
+function goHome(){cur=null;$('detail').hidden=true;$('home').hidden=false;history.replaceState(null,'',location.pathname);renderList()}
+$('back').onclick=goHome;
+$('delBtn').onclick=()=>{const b=$('delBtn');if(b.dataset.c){remove(cur.id);phrases=phrases.filter(p=>p!==cur);goHome();b.dataset.c='';b.textContent='このフレーズを削除'}else{b.dataset.c=1;b.textContent='もう一度押すと削除します'}};
+function updRefBtns(){$('playRef').disabled=!cur.ref;$('recMe').disabled=!cur.ref&&false}
+
+async function setRef(blob){
+  try{refBuf=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){$('result').innerHTML='<p class="note">この音声は読み込めませんでした。別の形式で試してください。</p>';return}
+  cur.ref=blob;cur.trim=[0,1];$('tS').value=0;$('tE').value=1000;save(cur);$('trimBox').hidden=false;
+  refPitch=pitchTrack(refBuf);if(!refPitch)$('result').innerHTML='<p class="note">声がうまく取れませんでした。静かな場所で、はっきり録音してください。</p>';
+  mePitch=null;$('result').innerHTML=refPitch?'':$('result').innerHTML;updRefBtns();drawPlot();drawWave();
+}
+function onTrim(){let s=+$('tS').value/1000,e=+$('tE').value/1000;if(e-s<.05){e=Math.min(1,s+.05)}cur.trim=[s,e];drawWave();
+  clearTimeout(onTrim.t);onTrim.t=setTimeout(()=>{if(refBuf){refPitch=pitchTrack(refBuf,s,e);save(cur);if(mePitch)score(false);drawPlot()}},200)}
+$('tS').oninput=onTrim;$('tE').oninput=onTrim;
+
+async function setMe(blob){
+  meBlob=blob;$('playMe').disabled=false;let buf;
+  try{buf=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){$('result').innerHTML='<p class="note">録音を読み込めませんでした。</p>';return}
+  mePitch=pitchTrack(buf);if(!mePitch){$('result').innerHTML='<p class="note">声がうまく取れませんでした。もう少し大きめの声で試してください。</p>';drawPlot();return}
+  score(true);drawPlot();
+}
+function score(record){
+  if(!refPitch||!mePitch)return;const r=compare(refPitch,mePitch);
+  if(record){cur.attempts.push({score:r.score,t:Date.now()});if(cur.attempts.length>100)cur.attempts.shift();save(cur);renderHist()}
+  const msg=r.score>=85?'かなり近いです':r.score>=65?'いい感じ、あと少し':r.score>=45?'形は合ってきています':'お手本をよく聞いてもう一回';
+  $('result').innerHTML=`<div class="big"><span class="n">${r.score}</span><span>点 ・ ${msg}</span></div>`+(r.fb.length?`<ul class="fb">${r.fb.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">大きくずれている所はありません。</p>');
+}
+function renderHist(){const a=cur.attempts.slice(-20);$('histWrap').innerHTML=a.length?`<p class="note" style="margin:14px 0 0">最近の点数（最高 ${Math.max(...cur.attempts.map(x=>x.score))} 点）</p><div class="hist">${a.map(x=>`<div style="height:${Math.max(4,x.score)}%" title="${x.score}点"></div>`).join('')}</div>`:''}
+
+/* ---------- 再生 ---------- */
+let player=null;
+function play(blob,trim){try{player&&player.pause();const u=URL.createObjectURL(blob);player=new Audio(u);
+  player.onloadedmetadata=()=>{const d=player.duration;if(trim&&isFinite(d)){player.currentTime=d*trim[0];const end=d*trim[1];player.ontimeupdate=()=>{if(player.currentTime>=end)player.pause()}}};
+  player.play().catch(()=>{})}catch(e){}}
+$('playRef').onclick=()=>cur.ref&&play(cur.ref,cur.trim);
+$('playMe').onclick=()=>meBlob&&play(meBlob);
+
+/* ---------- 録音 ---------- */
+const canMic=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+async function toggleRec(target,btn,label){
+  if(recorder){recorder.stop();return}
+  let stream;try{ac().resume();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){$('micWarn').hidden=false;$('result').innerHTML='<p class="note">マイクが使えませんでした。「ファイルから」でスマホの録音アプリを使って録音してください。</p>';return}
+  const chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  recorder.onstop=()=>{clearTimeout(recTimer);stream.getTracks().forEach(t=>t.stop());const b=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});recorder=null;btn.classList.remove('rec');btn.textContent=label;
+    target==='ref'?setRef(b):setMe(b)};
+  recorder.start();btn.classList.add('rec');btn.textContent='■ 止める';recTimer=setTimeout(()=>recorder&&recorder.stop(),target==='ref'?10000:6000);
+}
+$('recRef').onclick=()=>toggleRec('ref',$('recRef'),'● お手本を録音');
+$('recMe').onclick=()=>{if(!cur.ref){$('result').innerHTML='<p class="note">先にお手本の声を入れてください。</p>';return}toggleRec('me',$('recMe'),'● 自分を録音')};
+$('fileRef').onchange=e=>{const f=e.target.files[0];if(f){ac().resume();setRef(f)}e.target.value=''};
+$('fileMe').onchange=e=>{const f=e.target.files[0];if(f){if(!cur.ref){$('result').innerHTML='<p class="note">先にお手本の声を入れてください。</p>';return}ac().resume();setMe(f)}e.target.value=''};
+if(!canMic){$('micWarn').hidden=false;$('recRef').hidden=true;$('recMe').hidden=true}
+
+/* ---------- 起動 ---------- */
+(async()=>{await openDB();phrases=(await loadAll()).sort((a,b)=>b.created-a.created);renderList();
+  const h=location.hash.replace('#p-','');const p=h&&phrases.find(x=>x.id.replace(/[^a-z0-9]/gi,'')===h);if(p)openPhrase(p.id)})();
+addEventListener('hashchange',()=>{if(!location.hash&&cur)goHome()});
+}
+</script>
+</body>
+</html>
