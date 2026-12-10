@@ -116,7 +116,7 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:
       <button id="recRef">● お手本を録音</button>
       <label class="btn" style="display:inline-flex;align-items:center">音声ファイルを選ぶ<input type="file" id="fileRef" accept="audio/*,video/*" hidden></label>
     </div>
-    <label class="slow"><input type="checkbox" id="nr" checked> BGM・雑音をおさえて声だけにする（おすすめ）</label>
+    <label class="slow"><input type="checkbox" id="nr" checked> BGM・雑音をおさえて判定する（おすすめ・再生は元の音のまま）</label>
     <div id="trimBox" hidden>
       <div class="wave" style="margin-top:12px"><canvas id="wave"></canvas></div>
       <div class="trim">
@@ -136,7 +136,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SUGG=['おおきに','なんでやねん','ほんまに？','あかんで','知らんけど','めっちゃええやん','せやな','ちゃうちゃう'];
 const N=100,K=5,SEGN=['出だし','前の方','まん中','後ろの方','語尾'],ARW={1:'↗','-1':'↘',0:'→'},TRN={1:'上がる','-1':'下がる',0:'平ら'};
-let lastRaw=null,phrases=[],cur=null,ctx=null,recorder=null,recTimer=null;
+let lastRaw=null,refRaw=null,phrases=[],cur=null,ctx=null,recorder=null,recTimer=null;
 let refT=null,meT=null,meBuf=null,refBuf=null,refWav=null,meWav=null,last=null;
 
 /* ---------- 保存（IndexedDB、失敗時はメモリのみ） ---------- */
@@ -309,24 +309,24 @@ function msg(h){$('result').innerHTML=h?`<p class="note">${h}</p>`:''}
 async function openPhrase(id){
   cur=phrases.find(p=>p.id===id);if(!cur)return;stop();
   $('home').hidden=true;$('detail').hidden=false;scrollTo(0,0);location.hash='p-'+id.replace(/[^a-z0-9]/gi,'');
-  $('dTitle').textContent=cur.text;refT=meT=meBuf=refBuf=refWav=meWav=last=null;msg('');$('playMe').disabled=true;
+  $('dTitle').textContent=cur.text;refRaw=refT=meT=meBuf=refBuf=refWav=meWav=last=null;msg('');$('playMe').disabled=true;
   $('trimBox').hidden=true;$('tS').value=Math.round(cur.trim[0]*1000);$('tE').value=Math.round(cur.trim[1]*1000);
   let mig=false;
-  if(cur.ref){try{const raw=await ac().decodeAudioData(await cur.ref.arrayBuffer());refBuf=prep(raw);$('trimBox').hidden=false;analyzeRef();if(!cur.packed){cur.ref=packWav(raw);cur.packed=true;mig=true}}catch(e){}}
-  if(cur.lastMe){try{const raw=await ac().decodeAudioData(await cur.lastMe.arrayBuffer());meBuf=prep(raw);meWav=toWav(meBuf);meT=pitchTrack(meBuf);$('playMe').disabled=false;if(!cur.mePacked){cur.lastMe=packWav(raw);cur.mePacked=true;mig=true}}catch(e){}}
+  if(cur.ref){try{const raw=await ac().decodeAudioData(await cur.ref.arrayBuffer());refRaw=raw;refBuf=prep(raw);$('trimBox').hidden=false;analyzeRef();if(!cur.packed){cur.ref=packWav(raw);cur.packed=true;mig=true}}catch(e){}}
+  if(cur.lastMe){try{const raw=await ac().decodeAudioData(await cur.lastMe.arrayBuffer());meBuf=prep(raw);meWav=toWav(raw);meT=pitchTrack(meBuf);$('playMe').disabled=false;if(!cur.mePacked){cur.lastMe=packWav(raw);cur.mePacked=true;mig=true}}catch(e){}}
   if(mig)save(cur);
   $('playRef').disabled=!cur.ref;renderHist();renderBest();lastRaw=null;
   if(refT&&meT)score(false,'前回の録音を表示しています（▶ 自分の声 で聞けます）');else{renderShape();drawPlot()}
   drawWave();
 }
-function analyzeRef(){refT=pitchTrack(refBuf,cur.trim[0],cur.trim[1]);refWav=toWav(refBuf,cur.trim[0],cur.trim[1])}
+function analyzeRef(){refT=pitchTrack(refBuf,cur.trim[0],cur.trim[1]);refWav=toWav(refRaw||refBuf,cur.trim[0],cur.trim[1])}
 function goHome(){stop();cur=null;$('detail').hidden=true;$('home').hidden=false;history.replaceState(null,'',location.pathname);renderList()}
 $('back').onclick=goHome;
 $('delBtn').onclick=()=>{const b=$('delBtn');if(b.dataset.c){remove(cur.id);phrases=phrases.filter(p=>p!==cur);b.dataset.c='';b.textContent='このフレーズを削除';goHome()}else{b.dataset.c=1;b.textContent='もう一度押すと削除します'}};
 
 async function setRef(blob){
   let raw;try{raw=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('この音声は読み込めませんでした。別の形式で試してください。');return}
-  msg('音声を処理しています…');await new Promise(r=>setTimeout(r,30));refBuf=prep(raw);
+  msg('音声を処理しています…');await new Promise(r=>setTimeout(r,30));refRaw=raw;refBuf=prep(raw);
   cur.ref=packWav(raw);cur.packed=true;cur.trim=[0,1];$('tS').value=0;$('tE').value=1000;save(cur);$('trimBox').hidden=false;
   analyzeRef();meT=last=null;msg(refT?'':'声がうまく取れませんでした。静かな場所で、はっきり録音してください。');
   $('playRef').disabled=false;renderShape();drawPlot();drawWave();
@@ -337,7 +337,7 @@ $('tS').oninput=onTrim;$('tE').oninput=onTrim;
 
 async function setMe(blob){
   let raw;try{raw=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('録音を読み込めませんでした。');return}
-  lastRaw=raw;meBuf=prep(raw);meWav=toWav(meBuf);$('playMe').disabled=false;cur.lastMe=packWav(raw);cur.mePacked=true;save(cur);
+  lastRaw=raw;meBuf=prep(raw);meWav=toWav(raw);$('playMe').disabled=false;cur.lastMe=packWav(raw);cur.mePacked=true;save(cur);
   meT=pitchTrack(meBuf);if(!meT){last=null;msg('声がうまく取れませんでした。もう少し大きめの声で試してください。');renderShape();drawPlot();return}
   score(true);
 }
@@ -365,7 +365,7 @@ function play(blob,who){
 $('playRef').onclick=()=>refWav&&play(refWav,'ref');
 $('playMe').onclick=()=>meWav&&play(meWav,'me');
 function renderBest(){const b=$('playBest');b.hidden=!cur||!cur.bestMe;if(!b.hidden)b.textContent=`▶ 最高得点の声（${cur.bestScore}点）`}
-$('playBest').onclick=async()=>{if(!cur.bestMe)return;try{const raw=await ac().decodeAudioData(await cur.bestMe.arrayBuffer());play(toWav(prep(raw)),'best')}catch(e){}};
+$('playBest').onclick=async()=>{if(!cur.bestMe)return;try{const raw=await ac().decodeAudioData(await cur.bestMe.arrayBuffer());play(toWav(raw),'best')}catch(e){}};
 
 /* ---------- 録音 ---------- */
 $('nr').checked=nrOn;$('nr').onchange=()=>{nrOn=$('nr').checked;try{localStorage.setItem('kansai-nr',nrOn?'1':'0')}catch(e){}if(cur)openPhrase(cur.id)};
