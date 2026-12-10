@@ -104,6 +104,7 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:
     <button class="pri" id="recMe">● 自分を録音</button>
     <label class="btn" id="fileMeL" style="display:inline-flex;align-items:center">ファイルから<input type="file" id="fileMe" accept="audio/*" capture hidden></label>
     <button id="playMe" disabled>▶ 自分の声</button>
+    <button id="playBest" hidden>▶ 最高得点の声</button>
     <label class="slow"><input type="checkbox" id="slow"> ゆっくり再生</label>
   </div>
   <p class="note">お手本と同じくらいの速さ・長さで言うと比べやすくなります。声の高さは自動でそろえるので、男女差は気にしなくて大丈夫です。</p>
@@ -115,6 +116,7 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:
       <button id="recRef">● お手本を録音</button>
       <label class="btn" style="display:inline-flex;align-items:center">音声ファイルを選ぶ<input type="file" id="fileRef" accept="audio/*,video/*" hidden></label>
     </div>
+    <label class="slow"><input type="checkbox" id="nr" checked> BGM・雑音をおさえて声だけにする（おすすめ）</label>
     <div id="trimBox" hidden>
       <div class="wave" style="margin-top:12px"><canvas id="wave"></canvas></div>
       <div class="trim">
@@ -134,7 +136,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SUGG=['おおきに','なんでやねん','ほんまに？','あかんで','知らんけど','めっちゃええやん','せやな','ちゃうちゃう'];
 const N=100,K=5,SEGN=['出だし','前の方','まん中','後ろの方','語尾'],ARW={1:'↗','-1':'↘',0:'→'},TRN={1:'上がる','-1':'下がる',0:'平ら'};
-let phrases=[],cur=null,ctx=null,recorder=null,recTimer=null;
+let lastRaw=null,phrases=[],cur=null,ctx=null,recorder=null,recTimer=null;
 let refT=null,meT=null,meBuf=null,refBuf=null,refWav=null,meWav=null,last=null;
 
 /* ---------- 保存（IndexedDB、失敗時はメモリのみ） ---------- */
@@ -254,6 +256,31 @@ function toWav(buf,s0=0,s1=1){
   return new Blob([dv],{type:'audio/wav'});
 }
 
+/* ---------- BGM・雑音をおさえる（スペクトル減算＋声の帯域だけ残す） ---------- */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const p=i+j,q=p+len/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function denoise(buf){
+  const sr0=buf.sampleRate,nc=buf.numberOfChannels||1,len=buf.length,k=Math.max(1,Math.floor(sr0/16000)),sr=sr0/k,n=Math.floor(len/k),x=new Float32Array(n);
+  const chs=[];for(let c=0;c<nc;c++)chs.push(buf.getChannelData(c));
+  for(let i=0;i<n;i++){let s=0;for(const ch of chs)for(let j=0;j<k;j++)s+=ch[i*k+j];x[i]=s/(k*nc)}
+  const N=512,Hp=128,B=N/2+1,win=new Float32Array(N).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N));
+  const F=Math.max(1,Math.floor((n-N)/Hp)+1),mag=[],spec=[];
+  for(let f=0;f<F;f++){const re=new Float32Array(N),im=new Float32Array(N);for(let i=0;i<N;i++)re[i]=(x[f*Hp+i]||0)*win[i];fft(re,im);
+    spec.push([re,im]);const m=new Float32Array(B);for(let b=0;b<B;b++)m[b]=Math.hypot(re[b],im[b]);mag.push(m)}
+  // 各周波数でずっと鳴っている音の量（下から20%の大きさ）を雑音とみなす
+  const noise=new Float32Array(B),col=new Float32Array(F);
+  for(let b=0;b<B;b++){for(let f=0;f<F;f++)col[f]=mag[f][b];const s=col.slice().sort();noise[b]=s[Math.floor(F*.2)]}
+  const lo=Math.floor(75/sr*N),hi=Math.ceil(4000/sr*N),out=new Float32Array(n+N),prev=new Float32Array(B).fill(1);
+  for(let f=0;f<F;f++){const [re,im]=spec[f],m=mag[f];
+    for(let b=0;b<B;b++){let g=b<lo||b>hi?0:Math.max(.06,1-2.2*noise[b]/(m[b]+1e-9));g=.55*g+.45*prev[b];prev[b]=g;
+      re[b]*=g;im[b]*=g;if(b>0&&b<N/2){re[N-b]=re[b];im[N-b]=-im[b]}}
+    for(let i=0;i<N;i++)im[i]=-im[i];fft(re,im);for(let i=0;i<N;i++)out[f*Hp+i]+=re[i]/N/1.5}
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(out[i]));const sc=pk>0?.9/pk:1,y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=out[i]*sc;
+  return {sampleRate:sr,length:n,duration:n/sr,numberOfChannels:1,getChannelData:()=>y};
+}
+let nrOn=true;try{nrOn=localStorage.getItem('kansai-nr')!=='0'}catch(e){}
+function prep(raw){return nrOn?denoise(raw):raw}
+
 // 保存用：元ファイルに頼らない軽いWAVのコピーを作る（16kHz前後・モノラル）
 function packWav(buf){
   const ch=buf.getChannelData(0),sr0=buf.sampleRate,k=Math.max(1,Math.floor(sr0/16000)),n=Math.floor(ch.length/k),sr=Math.round(sr0/k);
@@ -285,10 +312,10 @@ async function openPhrase(id){
   $('dTitle').textContent=cur.text;refT=meT=meBuf=refBuf=refWav=meWav=last=null;msg('');$('playMe').disabled=true;
   $('trimBox').hidden=true;$('tS').value=Math.round(cur.trim[0]*1000);$('tE').value=Math.round(cur.trim[1]*1000);
   let mig=false;
-  if(cur.ref){try{refBuf=await ac().decodeAudioData(await cur.ref.arrayBuffer());$('trimBox').hidden=false;analyzeRef();if(!cur.packed){cur.ref=packWav(refBuf);cur.packed=true;mig=true}}catch(e){}}
-  if(cur.lastMe){try{meBuf=await ac().decodeAudioData(await cur.lastMe.arrayBuffer());meWav=toWav(meBuf);meT=pitchTrack(meBuf);$('playMe').disabled=false;if(!cur.mePacked){cur.lastMe=packWav(meBuf);cur.mePacked=true;mig=true}}catch(e){}}
+  if(cur.ref){try{const raw=await ac().decodeAudioData(await cur.ref.arrayBuffer());refBuf=prep(raw);$('trimBox').hidden=false;analyzeRef();if(!cur.packed){cur.ref=packWav(raw);cur.packed=true;mig=true}}catch(e){}}
+  if(cur.lastMe){try{const raw=await ac().decodeAudioData(await cur.lastMe.arrayBuffer());meBuf=prep(raw);meWav=toWav(meBuf);meT=pitchTrack(meBuf);$('playMe').disabled=false;if(!cur.mePacked){cur.lastMe=packWav(raw);cur.mePacked=true;mig=true}}catch(e){}}
   if(mig)save(cur);
-  $('playRef').disabled=!cur.ref;renderHist();
+  $('playRef').disabled=!cur.ref;renderHist();renderBest();lastRaw=null;
   if(refT&&meT)score(false,'前回の録音を表示しています（▶ 自分の声 で聞けます）');else{renderShape();drawPlot()}
   drawWave();
 }
@@ -298,8 +325,9 @@ $('back').onclick=goHome;
 $('delBtn').onclick=()=>{const b=$('delBtn');if(b.dataset.c){remove(cur.id);phrases=phrases.filter(p=>p!==cur);b.dataset.c='';b.textContent='このフレーズを削除';goHome()}else{b.dataset.c=1;b.textContent='もう一度押すと削除します'}};
 
 async function setRef(blob){
-  try{refBuf=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('この音声は読み込めませんでした。別の形式で試してください。');return}
-  cur.ref=packWav(refBuf);cur.packed=true;cur.trim=[0,1];$('tS').value=0;$('tE').value=1000;save(cur);$('trimBox').hidden=false;
+  let raw;try{raw=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('この音声は読み込めませんでした。別の形式で試してください。');return}
+  msg('音声を処理しています…');await new Promise(r=>setTimeout(r,30));refBuf=prep(raw);
+  cur.ref=packWav(raw);cur.packed=true;cur.trim=[0,1];$('tS').value=0;$('tE').value=1000;save(cur);$('trimBox').hidden=false;
   analyzeRef();meT=last=null;msg(refT?'':'声がうまく取れませんでした。静かな場所で、はっきり録音してください。');
   $('playRef').disabled=false;renderShape();drawPlot();drawWave();
 }
@@ -308,15 +336,16 @@ function onTrim(){let s=+$('tS').value/1000,e=+$('tE').value/1000;if(e-s<.05)e=M
 $('tS').oninput=onTrim;$('tE').oninput=onTrim;
 
 async function setMe(blob){
-  try{meBuf=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('録音を読み込めませんでした。');return}
-  meWav=toWav(meBuf);$('playMe').disabled=false;cur.lastMe=packWav(meBuf);cur.mePacked=true;save(cur);
+  let raw;try{raw=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('録音を読み込めませんでした。');return}
+  lastRaw=raw;meBuf=prep(raw);meWav=toWav(meBuf);$('playMe').disabled=false;cur.lastMe=packWav(raw);cur.mePacked=true;save(cur);
   meT=pitchTrack(meBuf);if(!meT){last=null;msg('声がうまく取れませんでした。もう少し大きめの声で試してください。');renderShape();drawPlot();return}
   score(true);
 }
 function score(record,note){
   if(!refT||!meT)return;last=compare(refT.p,meT.p);const r=last;
+  if(record&&lastRaw&&r.score>=(cur.bestScore??-1)){cur.bestMe=packWav(lastRaw);cur.bestScore=r.score;renderBest();r.newBest=true}
   if(record){cur.attempts.push({score:r.score,t:Date.now()});if(cur.attempts.length>100)cur.attempts.shift();save(cur);renderHist()}
-  const m=r.score>=85?'かなり近いです':r.score>=65?'いい感じ、あと少し':r.score>=45?'形は合ってきています':'お手本をよく聞いてもう一回';
+  const m=r.newBest?'自己ベスト更新！この声を保存しました':r.score>=85?'かなり近いです':r.score>=65?'いい感じ、あと少し':r.score>=45?'形は合ってきています':'お手本をよく聞いてもう一回';
   $('result').innerHTML=`<div class="big"><span class="n">${r.score}</span><span>点 ・ ${m}</span></div>`+(record?'':`<p class="note" style="margin:0">${esc(note||'範囲を変えたので再計算しました（記録には残りません）')}</p>`)+
     (r.fb.length?`<ul class="fb">${r.fb.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">大きくずれている所はありません。</p>');
   renderShape();drawPlot();
@@ -329,14 +358,17 @@ function stop(){try{player&&player.pause()}catch(e){}player=null;cancelAnimation
 function play(blob,who){
   stop();try{const u=URL.createObjectURL(blob),p=new Audio(u);player=p;p.preservesPitch=true;p.playbackRate=$('slow').checked?.7:1;
     const tick=()=>{if(player!==p)return;const d=p.duration;
-      if(d&&isFinite(d)){const t=p.currentTime/d,T=who==='ref'?refT:meT;
+      if(d&&isFinite(d)){const t=p.currentTime/d,T=who==='ref'?refT:who==='me'?meT:null;
         if(T){const i=(t-T.a)/(T.b-T.a)*(N-1);if(who==='ref')cursor=i;else{const b=Math.round(i);cursor=last&&b>=0&&b<N?last.inv[b]:null}}}
       drawPlot();if(!p.ended&&!p.paused)raf=requestAnimationFrame(tick);else{cursor=null;drawPlot()}};
     p.onplay=()=>{raf=requestAnimationFrame(tick)};p.play().catch(()=>{})}catch(e){}}
 $('playRef').onclick=()=>refWav&&play(refWav,'ref');
 $('playMe').onclick=()=>meWav&&play(meWav,'me');
+function renderBest(){const b=$('playBest');b.hidden=!cur||!cur.bestMe;if(!b.hidden)b.textContent=`▶ 最高得点の声（${cur.bestScore}点）`}
+$('playBest').onclick=async()=>{if(!cur.bestMe)return;try{const raw=await ac().decodeAudioData(await cur.bestMe.arrayBuffer());play(toWav(prep(raw)),'best')}catch(e){}};
 
 /* ---------- 録音 ---------- */
+$('nr').checked=nrOn;$('nr').onchange=()=>{nrOn=$('nr').checked;try{localStorage.setItem('kansai-nr',nrOn?'1':'0')}catch(e){}if(cur)openPhrase(cur.id)};
 const canMic=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder&&window.isSecureContext);
 async function toggleRec(target,btn,label){
   if(recorder){recorder.stop();return}
