@@ -121,7 +121,7 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:
         <label>開始<input type="range" id="tS" min="0" max="1000" value="0"></label>
         <label>終了<input type="range" id="tE" min="0" max="1000" value="1000"></label>
       </div>
-      <p class="note">長い音声は、フレーズの部分だけになるよう範囲を調整してください。</p>
+      <p class="note">長い音声は、フレーズの部分だけになるよう範囲を調整してください。お手本の音声はこのアプリの中にコピーして保存されるので、元の動画や音声ファイルを消しても大丈夫です。</p>
     </div>
     <p style="margin-top:24px"><button class="del" id="delBtn">このフレーズを削除</button></p>
   </div>
@@ -254,6 +254,16 @@ function toWav(buf,s0=0,s1=1){
   return new Blob([dv],{type:'audio/wav'});
 }
 
+// 保存用：元ファイルに頼らない軽いWAVのコピーを作る（16kHz前後・モノラル）
+function packWav(buf){
+  const ch=buf.getChannelData(0),sr0=buf.sampleRate,k=Math.max(1,Math.floor(sr0/16000)),n=Math.floor(ch.length/k),sr=Math.round(sr0/k);
+  const dv=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');dv.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){let s=0;for(let j=0;j<k;j++)s+=ch[i*k+j];dv.setInt16(44+i*2,Math.max(-1,Math.min(1,s/k))*32767,true)}
+  return new Blob([dv],{type:'audio/wav'});
+}
+
 /* ---------- 一覧 ---------- */
 function renderList(){
   $('list').innerHTML=phrases.length?phrases.map(p=>{const best=p.attempts?.length?Math.max(...p.attempts.map(a=>a.score)):null;
@@ -274,8 +284,13 @@ async function openPhrase(id){
   $('home').hidden=true;$('detail').hidden=false;scrollTo(0,0);location.hash='p-'+id.replace(/[^a-z0-9]/gi,'');
   $('dTitle').textContent=cur.text;refT=meT=meBuf=refBuf=refWav=meWav=last=null;msg('');$('playMe').disabled=true;
   $('trimBox').hidden=true;$('tS').value=Math.round(cur.trim[0]*1000);$('tE').value=Math.round(cur.trim[1]*1000);
-  if(cur.ref){try{refBuf=await ac().decodeAudioData(await cur.ref.arrayBuffer());$('trimBox').hidden=false;analyzeRef()}catch(e){}}
-  $('playRef').disabled=!cur.ref;renderHist();renderShape();drawPlot();drawWave();
+  let mig=false;
+  if(cur.ref){try{refBuf=await ac().decodeAudioData(await cur.ref.arrayBuffer());$('trimBox').hidden=false;analyzeRef();if(!cur.packed){cur.ref=packWav(refBuf);cur.packed=true;mig=true}}catch(e){}}
+  if(cur.lastMe){try{meBuf=await ac().decodeAudioData(await cur.lastMe.arrayBuffer());meWav=toWav(meBuf);meT=pitchTrack(meBuf);$('playMe').disabled=false;if(!cur.mePacked){cur.lastMe=packWav(meBuf);cur.mePacked=true;mig=true}}catch(e){}}
+  if(mig)save(cur);
+  $('playRef').disabled=!cur.ref;renderHist();
+  if(refT&&meT)score(false,'前回の録音を表示しています（▶ 自分の声 で聞けます）');else{renderShape();drawPlot()}
+  drawWave();
 }
 function analyzeRef(){refT=pitchTrack(refBuf,cur.trim[0],cur.trim[1]);refWav=toWav(refBuf,cur.trim[0],cur.trim[1])}
 function goHome(){stop();cur=null;$('detail').hidden=true;$('home').hidden=false;history.replaceState(null,'',location.pathname);renderList()}
@@ -284,7 +299,7 @@ $('delBtn').onclick=()=>{const b=$('delBtn');if(b.dataset.c){remove(cur.id);phra
 
 async function setRef(blob){
   try{refBuf=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('この音声は読み込めませんでした。別の形式で試してください。');return}
-  cur.ref=blob;cur.trim=[0,1];$('tS').value=0;$('tE').value=1000;save(cur);$('trimBox').hidden=false;
+  cur.ref=packWav(refBuf);cur.packed=true;cur.trim=[0,1];$('tS').value=0;$('tE').value=1000;save(cur);$('trimBox').hidden=false;
   analyzeRef();meT=last=null;msg(refT?'':'声がうまく取れませんでした。静かな場所で、はっきり録音してください。');
   $('playRef').disabled=false;renderShape();drawPlot();drawWave();
 }
@@ -294,15 +309,15 @@ $('tS').oninput=onTrim;$('tE').oninput=onTrim;
 
 async function setMe(blob){
   try{meBuf=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('録音を読み込めませんでした。');return}
-  meWav=toWav(meBuf);$('playMe').disabled=false;
+  meWav=toWav(meBuf);$('playMe').disabled=false;cur.lastMe=packWav(meBuf);cur.mePacked=true;save(cur);
   meT=pitchTrack(meBuf);if(!meT){last=null;msg('声がうまく取れませんでした。もう少し大きめの声で試してください。');renderShape();drawPlot();return}
   score(true);
 }
-function score(record){
+function score(record,note){
   if(!refT||!meT)return;last=compare(refT.p,meT.p);const r=last;
   if(record){cur.attempts.push({score:r.score,t:Date.now()});if(cur.attempts.length>100)cur.attempts.shift();save(cur);renderHist()}
   const m=r.score>=85?'かなり近いです':r.score>=65?'いい感じ、あと少し':r.score>=45?'形は合ってきています':'お手本をよく聞いてもう一回';
-  $('result').innerHTML=`<div class="big"><span class="n">${r.score}</span><span>点 ・ ${m}</span></div>`+(record?'':'<p class="note" style="margin:0">範囲を変えたので再計算しました（記録には残りません）</p>')+
+  $('result').innerHTML=`<div class="big"><span class="n">${r.score}</span><span>点 ・ ${m}</span></div>`+(record?'':`<p class="note" style="margin:0">${esc(note||'範囲を変えたので再計算しました（記録には残りません）')}</p>`)+
     (r.fb.length?`<ul class="fb">${r.fb.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">大きくずれている所はありません。</p>');
   renderShape();drawPlot();
 }
