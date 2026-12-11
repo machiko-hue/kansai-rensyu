@@ -138,7 +138,7 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SUGG=['おおきに','なんでやねん','ほんまに？','あかんで','知らんけど','めっちゃええやん','せやな','ちゃうちゃう'];
-const N=100,K=5,SEGN=['出だし','前の方','まん中','後ろの方','語尾'],ARW={1:'↗','-1':'↘',0:'→'},TRN={1:'上がる','-1':'下がる',0:'平ら'};
+const N=160,K=5,SEGN=['出だし','前の方','まん中','後ろの方','語尾'],ARW={1:'↗','-1':'↘',0:'→'},TRN={1:'上がる','-1':'下がる',0:'平ら'};
 let lastRaw=null,refRaw=null,meRaw=null,phrases=[],cur=null,ctx=null,recorder=null,recTimer=null;
 let refT=null,meT=null,meBuf=null,refBuf=null,refWav=null,meWav=null,last=null;
 
@@ -156,7 +156,7 @@ function pitchTrack(buf,s0=0,s1=1){
   x=x.subarray(Math.floor(x.length*s0),Math.floor(x.length*s1));
   const k=Math.max(1,Math.floor(sr0/11025)),sr=sr0/k,n=Math.floor(x.length/k),d=new Float32Array(n);
   for(let i=0;i<n;i++){let s=0;for(let j=0;j<k;j++)s+=x[i*k+j];d[i]=s/k}
-  const W=Math.round(sr*.035),H=Math.round(sr*.008),lo=Math.floor(sr/600),hi=Math.ceil(sr/65);
+  const W=Math.round(sr*.035),H=Math.round(sr*.005),lo=Math.floor(sr/600),hi=Math.ceil(sr/65);
   const rms=[];for(let p=0;p+W+hi+1<n;p+=H){let e=0;for(let i=0;i<W;i++)e+=d[p+i]*d[p+i];rms.push(Math.sqrt(e/W))}
   const mx=Math.max(...rms,1e-9),fr=[],df=new Float32Array(hi+2),cm=new Float32Array(hi+2);let idx=0;
   for(let p=0;p+W+hi+1<n;p+=H,idx++){
@@ -173,12 +173,12 @@ function pitchTrack(buf,s0=0,s1=1){
   for(let i=0;i<fr.length;i++){let f=fr[i];if(!f)continue;if(f>med*1.8)f/=2;else if(f<med*.55)f*=2;fr[i]=f}
   let sm=fr.map((f,i)=>{if(!f)return null;const w=[];for(let j=i-2;j<=i+2;j++)if(fr[j])w.push(fr[j]);w.sort((a,b)=>a-b);return w[w.length>>1]});
   // 5フレーム未満の細切れ（雑音）を消す
-  for(let i=0;i<sm.length;){if(sm[i]==null){i++;continue}let j=i;while(j<sm.length&&sm[j]!=null)j++;if(j-i<5)for(let q=i;q<j;q++)sm[q]=null;i=j}
+  for(let i=0;i<sm.length;){if(sm[i]==null){i++;continue}let j=i;while(j<sm.length&&sm[j]!=null)j++;if(j-i<6)for(let q=i;q<j;q++)sm[q]=null;i=j}
   sm=sm.map((f,i)=>f==null?null:(()=>{let s=0,c=0;for(let j=i-1;j<=i+1;j++)if(sm[j]!=null){s+=sm[j];c++}return s/c})());
   let s=0,e=sm.length-1;while(s<e&&sm[s]==null)s++;while(e>s&&sm[e]==null)e--;
   const seg=sm.slice(s,e+1),v2=seg.filter(f=>f).sort((a,b)=>a-b);if(v2.length<6)return null;
   const m2=v2[v2.length>>1];
-  return {p:seg.map(f=>f?12*Math.log2(f/m2):null),a:s/sm.length,b:(e+1)/sm.length}; // 半音（話者の中央値=0）
+  return {p:seg.map(f=>f?12*Math.log2(f/m2):null),e:rms.slice(s,e+1).map(r=>Math.sqrt(r/mx)),a:s/sm.length,b:(e+1)/sm.length}; // 半音（話者の中央値=0）
 }
 function fill(a){const o=a.slice();let last=null;for(let i=0;i<o.length;i++){if(o[i]!=null){if(last!=null&&i-last>1)for(let j=last+1;j<i;j++)o[j]=o[last]+(o[i]-o[last])*(j-last)/(i-last);last=i}}
   const f=o.findIndex(v=>v!=null);for(let i=0;i<f;i++)o[i]=o[f];for(let i=o.length-1;i>=0&&o[i]==null;i--)o[i]=o[last];return o}
@@ -188,13 +188,13 @@ function segRange(k){return [Math.floor(k*N/K),Math.floor((k+1)*N/K)-1]}
 
 /* ---------- 比較（DTWで速さを合わせる） ---------- */
 function compare(ref,me){
-  const A=fill(rsN(ref,N)),B=fill(rsN(me,N)),inf=1e9,band=22;
+  const A=fill(rsN(ref,N)),Bn=rsN(me,N),B=fill(Bn),inf=1e9,band=36;
   const D=Array.from({length:N+1},()=>new Float64Array(N+1).fill(inf));D[0][0]=0;
   for(let i=1;i<=N;i++)for(let j=Math.max(1,i-band);j<=Math.min(N,i+band);j++){const c=Math.abs(A[i-1]-B[j-1]);D[i][j]=c+Math.min(D[i-1][j],D[i][j-1],D[i-1][j-1])}
   let i=N,j=N;const path=[];while(i>0&&j>0){path.push([i-1,j-1]);const m=Math.min(D[i-1][j-1],D[i-1][j],D[i][j-1]);if(m===D[i-1][j-1]){i--;j--}else if(m===D[i-1][j])i--;else j--}
   path.reverse();
-  const sum=new Array(N).fill(0),cnt=new Array(N).fill(0),inv=new Array(N).fill(null);
-  for(const [a,b] of path){sum[a]+=B[b];cnt[a]++;if(inv[b]==null)inv[b]=a}
+  const sum=new Array(N).fill(0),cnt=new Array(N).fill(0),inv=new Array(N).fill(null),Bv=new Array(N).fill(false);
+  for(const [a,b] of path){sum[a]+=B[b];cnt[a]++;if(inv[b]==null)inv[b]=a;if(Bn[b]!=null)Bv[a]=true}
   const Bw=sum.map((s,a)=>s/(cnt[a]||1));
   const avg=A.reduce((s,v,a)=>s+Math.abs(v-Bw[a]),0)/N;
   const segs=[],fb=[];let pen=0;
@@ -205,28 +205,45 @@ function compare(ref,me){
     if(!shapeOk){pen+=7;fb.push(`${SEGN[k]}：お手本は「${TRN[r]}」なのに、あなたは「${TRN[u]}」になっています`)}
     if(!levelOk){pen+=4;fb.push(`${SEGN[k]}：お手本より${diff>0?'高い':'低い'}です（約${Math.abs(diff).toFixed(1)}半音）`)}}
   const score=Math.max(0,Math.min(100,Math.round(100-avg*20-pen)));
-  return {score,fb,segs,Bw,inv}
+  return {score,fb,segs,Bw,Bv,inv}
 }
 function refSegs(ref){const A=fill(rsN(ref,N));return Array.from({length:K},(_,k)=>{const [a0,a1]=segRange(k);return {r:cls(A[a1]-A[a0])}})}
 
 /* ---------- 描画 ---------- */
 let cursor=null;
+// CSSの色（light-dark含む）を実際の色に変換してキャンバスで使う
+function cssCol(v){const e=document.createElement('span');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c}
 function drawPlot(){
   const c=$('plot'),W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;
   const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
-  const cs=getComputedStyle(document.body),ink=cs.getPropertyValue('--ref').trim()||'#151515',ln=cs.getPropertyValue('--line').trim()||'#ddd',sub=cs.getPropertyValue('--sub').trim();
-  const refD=refT?rsN(refT.p,N):null,meD=last&&refD?last.Bw.map((v,a)=>refD[a]==null?null:v):null;
+  const ink=cssCol('--ref'),ln=cssCol('--line'),sub=cssCol('--sub');
+  const refD=refT?rsN(refT.p,N):null,meD=last&&refD?last.Bw.map((v,a)=>last.Bv[a]?v:null):null;
   const all=[...(refD||[]),...(meD||[])].filter(v=>v!=null);
-  const lim=Math.max(5,...all.map(Math.abs))+1,px=16,py=20,y=v=>H/2-v/lim*(H/2-py),X=a=>px+(W-2*px)*a/(N-1);
+  const lim=Math.max(4,...all.map(Math.abs))+1.2,px=16,py=24,eh=H*.2,y=v=>(H-eh)/2-v/lim*((H-eh)/2-py)+4,X=a=>px+(W-2*px)*a/(N-1);
   // 区間の色分け
   if(refD){for(let k=0;k<K;k++){const [a0,a1]=segRange(k),x0=X(a0),x1=k===K-1?W-px:X(a1+1);
     if(last){const m=last.segs[k].m;g.fillStyle=m==='bad'?'rgba(215,38,46,.16)':m==='mid'?'rgba(232,184,74,.16)':'rgba(60,180,100,.14)';g.fillRect(x0,0,x1-x0,H)}
-    if(k){g.strokeStyle=ln;g.lineWidth=1;g.beginPath();g.moveTo(x0,0);g.lineTo(x0,H);g.stroke()}}}
-  g.strokeStyle=ln;g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(px,H/2);g.lineTo(W-px,H/2);g.stroke();g.setLineDash([]);
-  g.fillStyle=sub;g.font='12px sans-serif';g.fillText('高',4,14);g.fillText('低',4,H-6);
+    if(k){g.strokeStyle=sub;g.globalAlpha=.4;g.lineWidth=1;g.beginPath();g.moveTo(x0,0);g.lineTo(x0,H);g.stroke();g.globalAlpha=1}}}
+  // 半音の目盛り（2半音ごと）
+  g.lineWidth=1;for(let v=-Math.floor(lim/2)*2;v<=lim;v+=2){if(y(v)<4||y(v)>H-eh)continue;g.strokeStyle=sub;g.globalAlpha=v===0?.6:.16;g.setLineDash(v===0?[4,4]:[]);
+    g.beginPath();g.moveTo(px,y(v));g.lineTo(W-px,y(v));g.stroke()}g.globalAlpha=1;g.setLineDash([]);
+  g.fillStyle=sub;g.font='12px sans-serif';g.fillText('高',4,14);g.fillText('低',4,H-eh-4);
+  // お手本の声の大きさ（音のかたまり＝音節の目安）
+  if(refT&&refT.e){const E=rsN(refT.e,N);g.fillStyle=ink;g.globalAlpha=.16;g.beginPath();g.moveTo(X(0),H-2);
+    E.forEach((v,i)=>g.lineTo(X(i),H-2-(v||0)*(eh-6)));g.lineTo(X(N-1),H-2);g.closePath();g.fill();g.globalAlpha=1;
+    g.fillStyle=sub;g.font='11px sans-serif';g.fillText('声の大きさ',px+2,H-eh+10)}
   const line=(a,col,w)=>{if(!a)return;g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();let pen=false;
     a.forEach((v,i)=>{if(v==null){pen=false;return}pen?g.lineTo(X(i),y(v)):g.moveTo(X(i),y(v));pen=true});g.stroke()};
+  const bridge=(a,col)=>{if(!a||!a.some(v=>v!=null))return;g.globalAlpha=.45;g.setLineDash([3,5]);line(fill(a),col,1.5);g.setLineDash([]);g.globalAlpha=1};
+  bridge(refD,ink);bridge(meD,'#d7262e');
   line(refD,ink,5);line(meD,'#d7262e',3);
+  // お手本の「下がり目」（アクセントの核）に印
+  if(refD){const A=fill(refD),marks=[];for(let a=2;a<N-4;a++){if(refD[a]==null)continue;if(A[a]<Math.max(A[a-1],A[a-2])-.01||A[a+4]>A[a]-.3)continue;
+      let mn=A[a];for(let b=a+1;b<Math.min(N,a+Math.round(N*.12));b++)mn=Math.min(mn,A[b]);if(A[a]-mn>=2.2){let e=a;while(e+1<N&&A[e+1]>=A[e]-.04&&A[e+1]>=A[a]-.4)e++;a=e;const l=marks[marks.length-1];if(l&&a-l[0]<=2)marks[marks.length-1]=[a,Math.max(l[1],A[a]-mn)];else marks.push([a,A[a]-mn])}}
+    marks.sort((p,q)=>q[1]-p[1]);const pick=[];for(const m of marks)if(pick.every(p=>Math.abs(p[0]-m[0])>N*.08))pick.push(m);
+    g.fillStyle=ink;g.font='bold 11px sans-serif';g.textAlign='center';
+    for(const [a] of pick.slice(0,3)){const xx=X(a),yy=y(A[a])-10;g.beginPath();g.moveTo(xx-5,yy-6);g.lineTo(xx+5,yy-6);g.lineTo(xx,yy);g.closePath();g.fill();if(yy>24)g.fillText('下がり目',xx,yy-9)}
+    g.textAlign='start'}
   if(cursor!=null&&cursor>=0&&cursor<=N-1){g.strokeStyle='#d7262e';g.lineWidth=2;g.beginPath();g.moveTo(X(cursor),0);g.lineTo(X(cursor),H);g.stroke()}
   if(!refD){g.fillStyle=sub;g.font='15px sans-serif';g.textAlign='center';g.fillText('まずは下の「お手本の声」を入れてください',W/2,H/2-12);g.textAlign='start'}
 }
