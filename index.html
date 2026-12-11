@@ -83,6 +83,7 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:
 .trim{display:grid;gap:4px;margin-top:8px}
 .trim label{font-size:13px;color:var(--sub);display:flex;gap:8px;align-items:center}
 .trim input{flex:1}
+.trim input:disabled{opacity:.35}
 .wave{height:60px;position:relative;background:var(--card);border-radius:10px}
 .wave canvas{position:absolute;inset:0;width:100%;height:100%}
 .hist{display:flex;gap:4px;align-items:flex-end;height:60px;margin-top:8px}
@@ -125,6 +126,11 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:
       <div class="trim">
         <label>開始<input type="range" id="tS" min="0" max="1000" value="0"></label>
         <label>終了<input type="range" id="tE" min="0" max="1000" value="1000"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="pri" id="trimOk">✓ この範囲で確定</button>
+        <button id="trimEdit">✎ 範囲を調整する</button>
+        <span class="note" id="trimState"></span>
       </div>
       <p class="note">長い音声は、フレーズの部分だけになるよう範囲を調整してください。お手本の音声はこのアプリの中にコピーして保存されるので、元の動画や音声ファイルを消しても大丈夫です。</p>
     </div>
@@ -331,7 +337,7 @@ async function openPhrase(id){
   cur=phrases.find(p=>p.id===id);if(!cur)return;stop();
   $('home').hidden=true;$('detail').hidden=false;scrollTo(0,0);location.hash='p-'+id.replace(/[^a-z0-9]/gi,'');
   $('dTitle').textContent=cur.text;meRaw=refRaw=refT=meT=meBuf=refBuf=refWav=meWav=last=null;msg('');$('playMe').disabled=true;
-  $('trimBox').hidden=true;$('tS').value=Math.round(cur.trim[0]*1000);$('tE').value=Math.round(cur.trim[1]*1000);
+  $('trimBox').hidden=true;$('tS').value=Math.round(cur.trim[0]*1000);$('tE').value=Math.round(cur.trim[1]*1000);renderTrim();
   let mig=false;
   if(cur.ref){try{const raw=await ac().decodeAudioData(await cur.ref.arrayBuffer());refRaw=raw;refBuf=prep(raw);$('trimBox').hidden=false;analyzeRef();if(!cur.packed){cur.ref=packWav(raw);cur.packed=true;mig=true}}catch(e){}}
   if(cur.lastMe){try{const raw=await ac().decodeAudioData(await cur.lastMe.arrayBuffer());meRaw=raw;meBuf=prep(raw);meWav=toWav(raw);meT=pitchTrack(meBuf);$('playMe').disabled=false;if(!cur.mePacked){cur.lastMe=packWav(raw);cur.mePacked=true;mig=true}}catch(e){}}
@@ -348,11 +354,16 @@ $('delBtn').onclick=()=>{const b=$('delBtn');if(b.dataset.c){remove(cur.id);phra
 async function setRef(blob){
   let raw;try{raw=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('この音声は読み込めませんでした。別の形式で試してください。');return}
   msg('音声を処理しています…');await new Promise(r=>setTimeout(r,30));refRaw=raw;refBuf=prep(raw);
-  cur.ref=packWav(raw);cur.packed=true;cur.trim=[0,1];$('tS').value=0;$('tE').value=1000;save(cur);$('trimBox').hidden=false;
+  cur.ref=packWav(raw);cur.packed=true;cur.trim=[0,1];cur.trimLocked=false;$('tS').value=0;$('tE').value=1000;save(cur);renderTrim();$('trimBox').hidden=false;
   analyzeRef();meT=last=null;msg(refT?'':'声がうまく取れませんでした。静かな場所で、はっきり録音してください。');
   $('playRef').disabled=false;renderShape();drawPlot();drawWave();
 }
-function onTrim(){let s=+$('tS').value/1000,e=+$('tE').value/1000;if(e-s<.05)e=Math.min(1,s+.05);cur.trim=[s,e];drawWave();
+// 範囲のロック（新しいお手本は調整できる状態、確定後はロック）
+function renderTrim(){const L=!!cur&&cur.trimLocked!==false;$('tS').disabled=$('tE').disabled=L;$('trimOk').hidden=L;$('trimEdit').hidden=!L;
+  $('trimState').textContent=L?'🔒 範囲は確定済み':'つまみを動かして範囲を決めてください'}
+$('trimOk').onclick=()=>{if(!cur)return;cur.trimLocked=true;save(cur);renderTrim()};
+$('trimEdit').onclick=()=>{if(!cur)return;cur.trimLocked=false;save(cur);renderTrim()};
+function onTrim(){if(cur&&cur.trimLocked!==false){renderTrim();return}let s=+$('tS').value/1000,e=+$('tE').value/1000;if(e-s<.05)e=Math.min(1,s+.05);cur.trim=[s,e];drawWave();
   clearTimeout(onTrim.t);onTrim.t=setTimeout(()=>{if(refBuf){analyzeRef();save(cur);if(meT&&refT)score(false);else{last=null;renderShape()}drawPlot()}},250)}
 $('tS').oninput=onTrim;$('tE').oninput=onTrim;
 
