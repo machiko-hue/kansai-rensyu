@@ -104,6 +104,9 @@ input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:
     <button class="pri" id="recMe">● 自分を録音</button>
     <label class="btn" id="fileMeL" style="display:inline-flex;align-items:center">ファイルから<input type="file" id="fileMe" accept="audio/*" capture hidden></label>
     <button id="playMe" disabled>▶ 自分の声</button>
+    <div style="flex-basis:100%;height:0"></div>
+    <button id="playMix" disabled>▶ お手本と重ねて再生</button>
+    <div style="flex-basis:100%;height:0"></div>
     <button id="playBest" hidden>▶ 最高得点の声</button>
     <label class="slow"><input type="checkbox" id="slow"> ゆっくり再生</label>
   </div>
@@ -136,7 +139,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SUGG=['おおきに','なんでやねん','ほんまに？','あかんで','知らんけど','めっちゃええやん','せやな','ちゃうちゃう'];
 const N=100,K=5,SEGN=['出だし','前の方','まん中','後ろの方','語尾'],ARW={1:'↗','-1':'↘',0:'→'},TRN={1:'上がる','-1':'下がる',0:'平ら'};
-let lastRaw=null,refRaw=null,phrases=[],cur=null,ctx=null,recorder=null,recTimer=null;
+let lastRaw=null,refRaw=null,meRaw=null,phrases=[],cur=null,ctx=null,recorder=null,recTimer=null;
 let refT=null,meT=null,meBuf=null,refBuf=null,refWav=null,meWav=null,last=null;
 
 /* ---------- 保存（IndexedDB、失敗時はメモリのみ） ---------- */
@@ -228,6 +231,7 @@ function drawPlot(){
   if(!refD){g.fillStyle=sub;g.font='15px sans-serif';g.textAlign='center';g.fillText('まずは下の「お手本の声」を入れてください',W/2,H/2-12);g.textAlign='start'}
 }
 function renderShape(){
+  try{updMix()}catch(e){}
   if(!refT){$('shape').innerHTML='';return}
   const segs=last?last.segs:refSegs(refT.p);
   let h='<div></div>'+SEGN.map(s=>`<div class="l">${s}</div>`).join('');
@@ -309,11 +313,11 @@ function msg(h){$('result').innerHTML=h?`<p class="note">${h}</p>`:''}
 async function openPhrase(id){
   cur=phrases.find(p=>p.id===id);if(!cur)return;stop();
   $('home').hidden=true;$('detail').hidden=false;scrollTo(0,0);location.hash='p-'+id.replace(/[^a-z0-9]/gi,'');
-  $('dTitle').textContent=cur.text;refRaw=refT=meT=meBuf=refBuf=refWav=meWav=last=null;msg('');$('playMe').disabled=true;
+  $('dTitle').textContent=cur.text;meRaw=refRaw=refT=meT=meBuf=refBuf=refWav=meWav=last=null;msg('');$('playMe').disabled=true;
   $('trimBox').hidden=true;$('tS').value=Math.round(cur.trim[0]*1000);$('tE').value=Math.round(cur.trim[1]*1000);
   let mig=false;
   if(cur.ref){try{const raw=await ac().decodeAudioData(await cur.ref.arrayBuffer());refRaw=raw;refBuf=prep(raw);$('trimBox').hidden=false;analyzeRef();if(!cur.packed){cur.ref=packWav(raw);cur.packed=true;mig=true}}catch(e){}}
-  if(cur.lastMe){try{const raw=await ac().decodeAudioData(await cur.lastMe.arrayBuffer());meBuf=prep(raw);meWav=toWav(raw);meT=pitchTrack(meBuf);$('playMe').disabled=false;if(!cur.mePacked){cur.lastMe=packWav(raw);cur.mePacked=true;mig=true}}catch(e){}}
+  if(cur.lastMe){try{const raw=await ac().decodeAudioData(await cur.lastMe.arrayBuffer());meRaw=raw;meBuf=prep(raw);meWav=toWav(raw);meT=pitchTrack(meBuf);$('playMe').disabled=false;if(!cur.mePacked){cur.lastMe=packWav(raw);cur.mePacked=true;mig=true}}catch(e){}}
   if(mig)save(cur);
   $('playRef').disabled=!cur.ref;renderHist();renderBest();lastRaw=null;
   if(refT&&meT)score(false,'前回の録音を表示しています（▶ 自分の声 で聞けます）');else{renderShape();drawPlot()}
@@ -337,7 +341,7 @@ $('tS').oninput=onTrim;$('tE').oninput=onTrim;
 
 async function setMe(blob){
   let raw;try{raw=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('録音を読み込めませんでした。');return}
-  lastRaw=raw;meBuf=prep(raw);meWav=toWav(raw);$('playMe').disabled=false;cur.lastMe=packWav(raw);cur.mePacked=true;save(cur);
+  lastRaw=raw;meRaw=raw;meBuf=prep(raw);meWav=toWav(raw);$('playMe').disabled=false;cur.lastMe=packWav(raw);cur.mePacked=true;save(cur);
   meT=pitchTrack(meBuf);if(!meT){last=null;msg('声がうまく取れませんでした。もう少し大きめの声で試してください。');renderShape();drawPlot();return}
   score(true);
 }
@@ -354,7 +358,23 @@ function renderHist(){const a=cur.attempts.slice(-20);$('histWrap').innerHTML=a.
 
 /* ---------- 再生（線の上を縦線が動く） ---------- */
 let player=null,raf=0;
-function stop(){try{player&&player.pause()}catch(e){}player=null;cancelAnimationFrame(raf);cursor=null}
+let mix=null;
+function stop(){try{player&&player.pause()}catch(e){}player=null;if(mix){mix.forEach(n=>{try{n.stop()}catch(e){}});mix=null}cancelAnimationFrame(raf);cursor=null}
+function updMix(){$('playMix').disabled=!(refRaw&&meRaw&&refT&&meT)}
+function peak(b,s0,s1){const d=b.getChannelData(0),a=Math.floor(d.length*s0),e=Math.floor(d.length*s1);let p=0;for(let i=a;i<e;i+=2)p=Math.max(p,Math.abs(d[i]));return p||1}
+// 声の出だしをそろえて同時に再生（お手本=左寄り、自分=右寄り）
+$('playMix').onclick=async()=>{
+  if(!(refRaw&&meRaw&&refT&&meT))return;stop();const c=ac();try{await c.resume()}catch(e){}
+  const r0=cur.trim[0]*refRaw.duration,r1=cur.trim[1]*refRaw.duration,rl=r1-r0;
+  const rv=refT.a*rl,mv=meT.a*meRaw.duration,lead=Math.max(rv,mv),T0=c.currentTime+.08,nodes=[];
+  const src=(buf,when,off,dur,pan,gain)=>{const s=c.createBufferSource();s.buffer=buf;const g=c.createGain();g.gain.value=gain;s.connect(g);
+    let o=g;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);o=p}o.connect(c.destination);s.start(when,off,dur);nodes.push(s);return s};
+  const a=src(refRaw,T0+lead-rv,r0,rl,-.45,.75/peak(refRaw,cur.trim[0],cur.trim[1]));
+  const b=src(meRaw,T0+lead-mv,0,meRaw.duration,.45,.75/peak(meRaw,0,1));
+  mix=nodes;let ended=0;const done=()=>{if(++ended>=2&&mix===nodes){mix=null;cursor=null;drawPlot()}};a.onended=done;b.onended=done;
+  const tick=()=>{if(mix!==nodes)return;const t=(c.currentTime-(T0+lead-rv))/rl;cursor=(t-refT.a)/(refT.b-refT.a)*(N-1);drawPlot();raf=requestAnimationFrame(tick)};
+  raf=requestAnimationFrame(tick);
+};
 function play(blob,who){
   stop();try{const u=URL.createObjectURL(blob),p=new Audio(u);player=p;p.preservesPitch=true;p.playbackRate=$('slow').checked?.7:1;
     const tick=()=>{if(player!==p)return;const d=p.duration;
