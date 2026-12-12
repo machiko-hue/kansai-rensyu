@@ -2,640 +2,442 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>キッチンシフト作成</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
-<meta name="theme-color" content="#2f5d8a">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="シフト作成">
-<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>関西弁イントネーション練習</title>
+<meta name="claude:search" content="関西弁のイントネーションを練習するツール。お手本の声と自分の声を録音し、声の高さの動き（ピッチ曲線）を重ねて表示して、どれだけ近いかを点数で示す。フレーズごとにお手本を保存して繰り返し練習できる、音声ピッチ比較アプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f4f0;--card:#fff;--ink:#1d1d1b;--sub:#6b6a66;--line:#d9d7d0;--acc:#2f5d8a;--accS:#e6eef6;--warn:#b5462f;--ok:#2e7d4f}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;line-height:1.5}
-header{padding:18px 16px 6px}
-header h1{font-size:20px;margin:0}
-header p{margin:4px 0 0;color:var(--sub);font-size:13px}
-main{padding:8px 12px 80px;max-width:900px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
-.card h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
-.num{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;align-items:center;justify-content:center}
-.hint{color:var(--sub);font-size:12.5px;margin:4px 0 8px}
-label.row{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
-input[type=date],input[type=number],input[type=text]{font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-input[type=number]{width:72px}
-button{font-size:15px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:10px 14px;color:var(--ink)}
-button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;width:100%;padding:14px;font-size:17px}
-button.small{padding:6px 10px;font-size:13px}
-button:disabled{opacity:.5}
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px}
-table.grid{border-collapse:collapse;font-size:13px}
-table.grid th,table.grid td{border:1px solid var(--line);text-align:center;min-width:36px;height:36px;padding:0}
-table.grid th{background:#faf9f6;font-weight:600;font-size:12px;line-height:1.2}
-table.grid th.sun,table.grid td.sun{background:#fbeeee}
-table.grid th.sat,table.grid td.sat{background:#eef3fb}
-table.grid .nm{position:sticky;left:0;background:#fff;z-index:1;min-width:56px;font-weight:600;padding:0 6px;white-space:nowrap}
-table.grid td.cell{cursor:pointer;font-size:16px;user-select:none}
-table.grid td.x{color:var(--warn);font-weight:700}
-table.grid td.w{color:var(--ok);font-weight:700;background:#e8f4ec}
-table.grid td.mw{background:var(--accS)}
-.names{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.names label{display:flex;align-items:center;gap:6px;font-size:13px}
-.names input{width:100%}
-details summary{cursor:pointer;font-weight:600}
-.status{margin:10px 0 0;font-size:14px;color:var(--sub);min-height:20px}
-.checks{list-style:none;padding:0;margin:8px 0 0;font-size:14px}
-.checks li{padding:3px 0}
-.ok{color:var(--ok)}.ng{color:var(--warn)}
-#resultImg{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;display:block}
-.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.pill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--accS);font-size:12px;color:var(--acc)}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}
-.bar>div{height:100%;width:0;background:var(--acc);transition:width .2s}
-.hidden{display:none!important}
-.getsudo{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--accS)}
-.bfbox{background:#fdf0dc;border:1px solid #e8c48a}
-.bfbox .hint{color:#7a5a2a}
-.getsudo-name{font-weight:700;color:var(--acc);font-size:16px}
-.modes{display:flex;gap:8px;margin:4px 0 10px}
-.modes button{flex:1;padding:12px 6px;font-size:15px;font-weight:600}
-.modes button.on{border-width:2px}
-#modeX.on{background:#fbecea;border-color:var(--warn);color:var(--warn)}
-#modeW.on{background:#e8f4ec;border-color:var(--ok);color:var(--ok)}
-#modeE.on{background:#eee;border-color:#888}
- .pmodes{gap:6px}.pmodes button{padding:10px 2px;font-size:16px;line-height:1.1}
-.pmodes button small{display:block;font-size:10px;font-weight:400}
-.pmodes button.on{background:var(--accS);border-color:var(--acc);color:var(--acc)}
-.copied{display:inline-block;margin-left:8px;color:var(--ok);font-weight:600;font-size:14px}
-.filebtn{position:relative;display:inline-block;overflow:hidden;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;font-size:13px}
-.filebtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:100px}
+/* VOICE: 気さくで実用的。練習ノートのように手早く使える
+   IDEA: 声の高さを線で描く「音の地図」。お手本(墨)と自分(朱)を重ねる
+   PICTURE: 画面上部の大きなピッチ曲線グラフそのもの
+   COLOUR/TYPE: 白地・墨・朱 #d7262e・薄灰。Zen Kaku Gothic New
+   LAYOUT: 1カラム、スマホ優先。一覧 → フレーズ練習画面 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#151515,#f1f1f1);--sub:light-dark(#6b6b6b,#a5a5a5);--line:light-dark(#e6e6e6,#2c2c2c);--card:light-dark(#f6f6f4,#1d1d1d);--red:#d7262e;--ref:light-dark(#151515,#f1f1f1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:20px max(4vw,16px) 60px}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.1;margin:8px 0 4px;font-weight:900}
+h2{font-size:20px;margin:28px 0 10px}
+p.lead{color:var(--sub);margin:0 0 18px}
+button,.btn{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:700}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.rec{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1s infinite}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@keyframes pulse{50%{opacity:.6}}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{font-size:13px;color:var(--sub)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-<h1>キッチン シフト作成</h1>
-<p>期間と希望休を入れて「シフトを作成」を押すと、決めたルールどおりに自動で組みます。</p>
-</header>
-<main>
+<div class="wrap">
 
-<section class="card">
-<h2><span class="num">1</span>期間</h2>
-<label class="row">開始日 <input type="date" id="startDate"></label>
-<label class="row">終了日 <input type="date" id="endDate"></label>
-<div class="hint" id="periodInfo"></div>
-<div class="getsudo">
- <div><span id="getsudoLabel" class="getsudo-name"></span></div>
- <label class="row">正社員（1〜5）の休み <input type="number" id="offMonth" min="1" max="20"> 日</label>
- <div class="hint" id="offMonthHint"></div>
-</div>
+<style>
+.list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:var(--card);cursor:pointer;border:1.5px solid transparent}
+.item:hover{border-color:var(--line)}
+.item b{font-size:19px}
+.score{font-size:22px;font-weight:900;color:var(--red);white-space:nowrap}
+.score small{font-size:12px;color:var(--sub);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:36px;padding:4px 12px;font-size:14px;border-color:var(--line);font-weight:400}
+.empty{padding:24px;text-align:center;color:var(--sub);background:var(--card);border-radius:12px}
+.warn{padding:12px 14px;border-radius:10px;background:light-dark(#fff3f3,#2a1515);font-size:14px;margin-bottom:16px}
+</style>
+<section id="home">
+  <h1>関西弁イントネーション練習</h1>
+  <p class="lead">お手本の声と自分の声の「高さの動き」を重ねて比べます。</p>
+  <div id="micWarn" class="warn" hidden>この画面ではマイクが使えないため、録音はスマホの録音アプリ経由（ファイル選択）になります。</div>
+  <ul class="list" id="list"></ul>
+  <h2>フレーズを追加</h2>
+  <div class="row"><input type="text" id="newText" placeholder="例：なんでやねん" style="flex:1 1 200px"><button class="pri" id="addBtn">追加</button></div>
+  <div class="chips" id="chips"></div>
+  <p class="note" style="margin-top:18px">コツ：関西弁は、東京で低く始まる単語が高く始まることが多いと言われます。お手本は関西出身の人に吹き込んでもらうか、動画の音声を録音して使ってください。</p>
 </section>
 
-<section class="card">
-<h2><span class="num">2</span>今回より前の勤務 <span class="pill">任意</span></h2>
-<div class="hint">連勤やまかない当番の間隔を、前回から続けて計算するために使います。写真を読み込むか、マスをタップして入力してください（空欄は休み扱い）。</div>
-<div class="btns" id="photoBox">
-  <div class="hidden filebtn" id="photoLabel"><span>📷 前回シフトの写真を読み込む</span><input type="file" id="photo" accept="image/*" aria-label="前回シフトの写真を読み込む"></div>
-  <button class="small" id="clearPrev">クリア</button>
-</div>
-<div class="status" id="photoStatus"></div>
-<details open style="margin-top:8px"><summary>ChatGPTなど、ほかのAIで写真を読み取る</summary>
-<ol class="hint" style="padding-left:18px;margin:8px 0">
-<li>「読み取り用の指示をコピー」を押す</li>
-<li>ChatGPT（無料でOK）に前回シフトの写真を添付し、コピーした指示を貼り付けて送る</li>
-<li>返ってきた答え（{ } で囲まれた部分）を全部コピーして、下の欄に貼り付け「取り込む」を押す</li>
-</ol>
-<div class="btns" style="margin-top:0;align-items:center"><button class="small" id="copyPrompt">📋 読み取り用の指示をコピー</button><span id="copyMsg" class="copied"></span></div>
-<textarea id="pasteBox" rows="4" placeholder="ここにAIの答えを貼り付け" style="width:100%;margin-top:8px;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px"></textarea>
-<div class="btns" style="margin-top:6px"><button class="small" id="applyPaste">取り込む</button></div>
-<div class="status" id="pasteStatus"></div>
-</details>
-<div class="hint" style="margin-top:12px">手で入力するときは、下のボタンで入れたいものを選んでからマスをタップしてください。同じものが入ったマスをもう一度タップすると消えます。</div>
-<div class="modes pmodes"><button data-v="B" class="on">B</button><button data-v="Ⓑ">Ⓑ<small>まかない</small></button><button data-v="A">A</button><button data-v="Ⓐ">Ⓐ<small>朝食+</small></button><button data-v="／">／<small>休み</small></button><button data-v="">消す</button></div>
-<div class="scroll" style="margin-top:4px"><table class="grid" id="prevGrid"></table></div>
+<style>
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.top button{min-height:40px;padding:4px 12px}
+.fig{position:relative;height:clamp(220px,45vw,300px);background:var(--card);border-radius:14px;margin:12px 0 6px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--sub)}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.shape{display:grid;grid-template-columns:4.2em repeat(5,minmax(0,1fr));gap:4px;margin-top:14px;text-align:center;font-size:13px}
+.shape:empty{display:none}
+.shape .h{color:var(--sub);text-align:start;align-self:center}
+.shape .l{color:var(--sub)}
+.shape .c{padding:4px 0;border-radius:8px;background:var(--card);font-size:20px;line-height:1.3;font-weight:700}
+.shape .ok{color:light-dark(#1d7a3e,#6fd08f);background:light-dark(#e3f5e9,#16291d)}
+.shape .mid{color:light-dark(#9a6a00,#e8b84a);background:light-dark(#fff6dc,#2c2412)}
+.shape .bad{color:var(--red);background:light-dark(#fde3e3,#3a1a1a)}
+.slow{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:15px}
+.slow input{width:20px;height:20px;accent-color:var(--red)}
+.big{display:flex;align-items:baseline;gap:10px;margin:14px 0 4px}
+.big .n{font-size:clamp(44px,12vw,64px);font-weight:900;line-height:1;color:var(--red)}
+.fb{margin:6px 0 0;padding-left:1.2em}
+.box{border-top:1.5px solid var(--line);padding-top:6px}
+.trim{display:grid;gap:4px;margin-top:8px}
+.trim label{font-size:13px;color:var(--sub);display:flex;gap:8px;align-items:center}
+.trim input{flex:1}
+.trim input:disabled{opacity:.35}
+.wave{height:60px;position:relative;background:var(--card);border-radius:10px}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%}
+.hist{display:flex;gap:4px;align-items:flex-end;height:60px;margin-top:8px}
+.hist div{flex:1;max-width:22px;background:var(--red);border-radius:3px 3px 0 0;opacity:.8}
+.del{border-color:var(--line);color:var(--sub);font-weight:400}
+</style>
+<section id="detail" hidden>
+  <div class="top"><button id="back">← 一覧</button></div>
+  <h1 id="dTitle"></h1>
+
+  <div class="fig"><canvas id="plot"></canvas></div>
+  <div class="legend"><span><i style="background:var(--ref)"></i>お手本</span><span><i style="background:var(--red)"></i>あなた（速さをお手本に合わせて表示）</span></div>
+  <div id="shape" class="shape"></div>
+  <div id="result"></div>
+
+  <h2>練習する</h2>
+  <div class="row">
+    <button id="playRef">▶ お手本を聞く</button>
+    <button class="pri" id="recMe">● 自分を録音</button>
+    <label class="btn" id="fileMeL" style="display:inline-flex;align-items:center">ファイルから<input type="file" id="fileMe" accept="audio/*" capture hidden></label>
+    <button id="playMe" disabled>▶ 自分の声</button>
+    <div style="flex-basis:100%;height:0"></div>
+    <button id="playMix" disabled>▶ お手本と重ねて再生</button>
+    <div style="flex-basis:100%;height:0"></div>
+    <button id="playBest" hidden>▶ 最高得点の声</button>
+    <label class="slow"><input type="checkbox" id="slow"> ゆっくり再生</label>
+  </div>
+  <p class="note">お手本と同じくらいの速さ・長さで言うと比べやすくなります。声の高さは自動でそろえるので、男女差は気にしなくて大丈夫です。</p>
+  <div id="histWrap"></div>
+
+  <div class="box">
+    <h2>お手本の声</h2>
+    <div class="row">
+      <button id="recRef">● お手本を録音</button>
+      <label class="btn" style="display:inline-flex;align-items:center">音声ファイルを選ぶ<input type="file" id="fileRef" accept="audio/*,video/*" hidden></label>
+    </div>
+    <label class="slow"><input type="checkbox" id="nr" checked> BGM・雑音をおさえて判定する（おすすめ・再生は元の音のまま）</label>
+    <div id="trimBox" hidden>
+      <div class="wave" style="margin-top:12px"><canvas id="wave"></canvas></div>
+      <div class="trim">
+        <label>開始<input type="range" id="tS" min="0" max="1000" value="0"></label>
+        <label>終了<input type="range" id="tE" min="0" max="1000" value="1000"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="pri" id="trimOk">✓ この範囲で確定</button>
+        <button id="trimEdit">✎ 範囲を調整する</button>
+        <span class="note" id="trimState"></span>
+      </div>
+      <p class="note">長い音声は、フレーズの部分だけになるよう範囲を調整してください。お手本の音声はこのアプリの中にコピーして保存されるので、元の動画や音声ファイルを消しても大丈夫です。</p>
+    </div>
+    <p style="margin-top:24px"><button class="del" id="delBtn">このフレーズを削除</button></p>
+  </div>
 </section>
 
-<section class="card">
-<h2><span class="num">3</span>希望休・出勤指定</h2>
-<div class="hint">下のボタンで入れたいものを選んでから、マスをタップしてください。同じものが入ったマスをもう一度タップすると消えます。青い列は月〜水です。</div>
-<div class="modes"><button id="modeX" class="on">× 希望休</button><button id="modeW">出 出勤指定</button><button id="modeE">消す</button></div>
-<div class="scroll"><table class="grid" id="hopeGrid"></table></div>
-<div class="btns"><button class="small" id="clearHope">希望休・出勤指定をすべて消す</button></div>
-</section>
-
-<section class="card">
-<details>
-<summary>メンバー名・ルール設定</summary>
-<div class="hint" style="margin-top:8px">名前は表示用です（空欄なら番号を表示）。</div>
-<div class="names" id="names"></div>
-<div style="margin-top:12px">
-<div class="hint">正社員（1〜5）の休み日数は「1. 期間」の月度ごとの欄で設定します。</div>
-<div class="getsudo" style="margin:4px 0 8px">
- <div style="font-weight:700">7の在籍（日勤ベース）</div>
- <label class="row"><input type="checkbox" id="no7" style="width:20px;height:20px"> 7はいない（全期間使わない）</label>
- <label class="row">初出勤日 <input type="date" id="first7"> <button class="small" id="clearFirst7">消す</button></label>
- <label class="row">最終勤務日 <input type="date" id="last7"> <button class="small" id="clearLast7">消す</button></label>
- <div class="hint">初出勤日を入れるとその日から、最終勤務日を入れるとその日まで、7を入れて組みます。空欄の側は制限なしです。新しい人が7の枠に入るときは、「7はいない」のチェックを外し、最終勤務日を消して初出勤日を入れてください。</div>
 </div>
-<div class="getsudo" style="margin:4px 0 8px">
- <div style="font-weight:700">8の在籍（朝食ベース）</div>
- <label class="row"><input type="checkbox" id="no8" style="width:20px;height:20px"> 8はいない（全期間使わない）</label>
- <label class="row">初出勤日 <input type="date" id="first8"> <button class="small" id="clearFirst8">消す</button></label>
- <label class="row">最終勤務日 <input type="date" id="last8"> <button class="small" id="clearLast8">消す</button></label>
-</div>
-<div class="getsudo bfbox" style="margin:4px 0 8px">
- <div style="font-weight:700">🍳 朝食番の決め方（7・8がいない時）</div>
- <label class="row">7がいない日の8 <select id="mode8" style="font-size:15px;padding:6px"><option value="A">朝食のみ（A）</option><option value="Ⓐ">朝食＋日勤（Ⓐ）</option></select></label>
- <label class="row">8がいない日の7 <select id="mode7" style="font-size:15px;padding:6px"><option value="A">朝食のみ（A）</option><option value="Ⓐ">朝食＋日勤（Ⓐ）</option></select></label>
- <label class="row">朝食＋日勤の人が朝食を休む曜日 <select id="coverWd" style="font-size:15px;padding:6px"><option value="-1">なし</option><option value="2">水</option><option value="3">木</option><option value="4">金</option><option value="5">土</option><option value="6">日</option></select></label>
- <label class="row">その曜日の朝食番 <select id="coverBy" style="font-size:15px;padding:6px"><option value="R">正社員（1〜5を順番に）</option><option value="6">6</option></select></label>
- <label class="row">正社員の朝食番、次は <select id="rotNext" style="font-size:15px;padding:6px"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select> から</label>
- <label class="row"><input type="checkbox" id="bfMk" style="width:20px;height:20px"> 正社員の朝食番は日勤に加えて、その日のまかないも担当する（Ⓐ）</label>
- <div class="hint">朝食番がいない日（6・7・8の休みが重なる日など）は、正社員が順番に朝食番に入ります。その曜日は代わりの人が朝食番をします。正社員が代わる日は、朝食＋日勤の7・8は日勤（B）に入ります（6が代わる日はお休み）。</div>
-</div>
-<label class="row">7の休み <input type="number" id="off7min" min="4" max="14"> 〜 <input type="number" id="off7max" min="4" max="14"> 日（全期間いる場合）</label>
-<label class="row">1・2の連勤上限 <input type="number" id="run12" min="3" max="7"> 日</label>
-<label class="row">3〜5・7の連勤上限 <input type="number" id="run35" min="4" max="8"> 日（できれば1日少なく）</label>
-<label class="row">B（日勤）の最低人数 <input type="number" id="minB" min="1" max="6"> 人</label>
-</div>
-<div class="hint" style="margin-top:8px">そのほかのルール（固定）：月〜水は1か2のどちらか1人だけ出勤／金土日は1〜5全員出勤（希望休を除く。7が日勤にいない日は、どうしても組めない時だけ3〜5が休む）／4か5は毎日どちらか出勤（どうしても組めない時だけ、月〜木に2人とも休む日を作る）／朝食番Aは月火＝6、水〜日＝8、8が休みの日は7がA／まかない当番は均等・中2日以上空ける（中1日は1人月1回まで）・1回の連勤で2回まで／できるだけ2連休</div>
-</details>
-</section>
-
-<button class="primary" id="run">シフトを作成</button>
-<div class="bar hidden" id="barWrap"><div id="bar"></div></div>
-<div class="status" id="runStatus"></div>
-
-<section class="card hidden" id="resultCard">
-<h2>作成結果</h2>
-<div class="hint">画像を長押しすると保存できます。「Excelで保存」で編集できる表（.xlsx）も保存できます。iPhoneではボタンを押すと共有メニューが出るので、「画像を保存」や「ファイルに保存」を選んでください。</div>
-<img id="resultImg" alt="シフト表">
-<div class="btns">
-  <button class="small hidden" id="dlBtn">画像をダウンロード</button>
-  <button class="small hidden" id="xlsxBtn">Excelで保存</button>
-  <button class="small" id="copyBtn">表をテキストでコピー</button>
-  <button class="small" id="rerun">別の案を作る</button>
-</div>
-<ul class="checks" id="checks"></ul>
-</section>
-
-</main>
-
 <script>
-(function(){
-const MEMBERS=8;
-const WD="月火水木金土日";
-const PREV_CYCLE=["","B","Ⓑ","A","／"];
-const DEF={start:null,end:null,offByMonth:{"2026-11":9,"2026-12":10,"2027-01":6,"2027-02":10},names:Array(MEMBERS).fill(""),hope:{},prev:{},offReg:9,off7min:8,off7max:10,no7:false,first7:"",last7:"",no8:false,first8:"",last8:"",mode8:"A",mode7:"A",coverWd:4,coverBy:"R",rotNext:0,bfMk:true,run12:5,run35:7,minB:3};
-let st;
-function load(){try{st=Object.assign({},DEF,JSON.parse(localStorage.getItem("kitchenShift")||"{}"))}catch(e){st=Object.assign({},DEF)}
- if(!Array.isArray(st.names)||st.names.length!==MEMBERS)st.names=Array(MEMBERS).fill("");}
-function save(){try{localStorage.setItem("kitchenShift",JSON.stringify(st))}catch(e){}}
-load();
-
-const pad=n=>String(n).padStart(2,"0");
-const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
-const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-const wdOf=d=>(d.getDay()+6)%7; // 0=Mon
-const md=d=>(d.getMonth()+1)+"/"+d.getDate();
-const nameOf=i=>st.names[i]&&st.names[i].trim()?st.names[i].trim():String(i+1);
-
-function defaultStart(){const t=new Date();let d=new Date(t.getFullYear(),t.getMonth(),16);if(d<=t)d=new Date(t.getFullYear(),t.getMonth()+1,16);return key(d)}
-if(!st.start)st.start=defaultStart();
-function defaultEnd(s){const d=parse(s);return key(new Date(d.getFullYear(),d.getMonth()+1,d.getDate()-1))}
-if(!st.end||st.end<st.start)st.end=defaultEnd(st.start);
-
-function periodDays(){const s=parse(st.start);const e=parse(st.end);const out=[];for(let d=new Date(s);d<=e;d=addDays(d,1))out.push(new Date(d));return out}
-function gsStart(){const g=getsudo();return new Date(g.y,g.m-2,16)}
-function prevDays(){const s=parse(st.start);let n=7;const gd=Math.round((s-gsStart())/86400000);if(gd>n)n=gd;const out=[];for(let i=n;i>=1;i--)out.push(addDays(s,-i));return out}
-
-// ---------- UI: period ----------
+{
 const $=id=>document.getElementById(id);
-$("startDate").value=st.start;
-$("endDate").value=st.end;
-$("startDate").addEventListener("change",e=>{if(e.target.value){st.start=e.target.value;st.end=defaultEnd(st.start);$("endDate").value=st.end;save();renderAll()}});
-$("endDate").addEventListener("change",e=>{const v=e.target.value;if(!v)return;const n=Math.round((parse(v)-parse(st.start))/86400000)+1;
- if(n<7||n>62){e.target.value=st.end;$("periodInfo").innerHTML="<span class='ng'>期間は7日〜62日の間で選んでください。</span>";setTimeout(renderPeriod,2500);return}
- st.end=v;save();renderAll()});
-function getsudo(){const e=parse(st.end);let y=e.getFullYear(),m=e.getMonth()+1;if(e.getDate()>15){m++;if(m>12){m=1;y++}}return {y,m,k:y+"-"+pad(m)}}
-function offMonth(){const g=getsudo();const v=st.offByMonth&&st.offByMonth[g.k];return (typeof v==="number"&&v>0)?v:null}
-function gsEnd(){const g=getsudo();return new Date(g.y,g.m-1,15)}
-function periodFrac(){const s=parse(st.start),e=parse(st.end),ge=gsEnd();const D=Math.round((e-s)/86400000)+1;const rem=Math.round((ge-s)/86400000)+1;return e<ge&&rem>0?Math.min(1,D/rem):1}
-function offTargets(carry){const base=scaledOff(0),f=periodFrac();const r=x=>Math.max(0,Math.round(x*f));
- return {reg:carry.slice(0,5).map(c=>r(base.reg-c.mOff)),min:r(base.min-carry[5].mOff),max:Math.max(r(base.min-carry[5].mOff),r(base.max-carry[5].mOff))}}
-function scaledOff(D){const ge=parse(st.end)>gsEnd()?parse(st.end):gsEnd();D=Math.round((ge-gsStart())/86400000)+1;return {reg:offMonth()||Math.round(9*D/30),min:Math.round(st.off7min*D/30),max:Math.round(Math.max(st.off7min,st.off7max)*D/30)}}
-function renderPeriod(){const ds=periodDays();const o=scaledOff(ds.length);const g=getsudo();
- $("periodInfo").textContent=md(ds[0])+"（"+WD[wdOf(ds[0])]+"）〜 "+md(ds[ds.length-1])+"（"+WD[wdOf(ds[ds.length-1])]+"） 全"+ds.length+"日";
- $("getsudoLabel").textContent=(g.y!==ds[0].getFullYear()||g.y!==new Date().getFullYear()?g.y+"年":"")+g.m+"月度";
- const v=offMonth();$("offMonth").value=v||"";
- const mw=ds.filter(d=>wdOf(d)<3).length;const tight=v&&v*2<mw?"<br><span class='ng'>休みが少ないため、月〜水に1と2が両方出勤する日が出ます（月〜水が"+mw+"日、1と2の休みは合わせて"+(v*2)+"日）。</span>":"";
- const gsd=gsStart();const partial=parse(st.start)>gsd;const fr=periodFrac();const pnote=partial?"<br>月度の途中（"+md(gsd)+"〜）から作るので、"+md(gsd)+"〜"+md(addDays(parse(st.start),-1))+"の休みを②に入れてください。入れた休みの分を引いて組みます（基本は月度の初日から作るのがおすすめです）。":"";
- $("offMonthHint").innerHTML=v?"休みは月度（"+md(gsd)+"〜"+md(gsEnd())+"）の合計です。7の休みは"+o.min+"〜"+o.max+"日。"+tight+pnote+(fr<1?"<br><span class='ng'>期間が月度の終わり（"+md(gsEnd())+"）より前に終わるので、残りの休みを日数で割り振って組みます（今回はおよそ"+Math.round(fr*100)+"%）。できるだけ月度の終わりまでまとめて作るのがおすすめです。</span>":""):"<span class='ng'>この月度の休み日数を入れてください。</span>（空欄のままだと"+o.reg+"日で組みます）"}
-$("offMonth").addEventListener("input",()=>{const v=parseInt($("offMonth").value,10);const g=getsudo();if(!st.offByMonth)st.offByMonth={};if(isNaN(v)||v<1)delete st.offByMonth[g.k];else st.offByMonth[g.k]=v;save();
- const o=scaledOff(periodDays().length);$("offMonthHint").innerHTML=offMonth()?"7の休みは"+o.min+"〜"+o.max+"日で組みます。":"<span class='ng'>この月度の休み日数を入れてください。</span>"});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUGG=['おおきに','なんでやねん','ほんまに？','あかんで','知らんけど','めっちゃええやん','せやな','ちゃうちゃう'];
+const N=160,K=5,SEGN=['出だし','前の方','まん中','後ろの方','語尾'],ARW={1:'↗','-1':'↘',0:'→'},TRN={1:'上がる','-1':'下がる',0:'平ら'};
+let lastRaw=null,refRaw=null,meRaw=null,phrases=[],cur=null,ctx=null,recorder=null,recTimer=null;
+let refT=null,meT=null,meBuf=null,refBuf=null,refWav=null,meWav=null,last=null;
 
-// ---------- UI: names & settings ----------
-function renderNames(){const box=$("names");box.innerHTML="";for(let i=0;i<MEMBERS;i++){const l=document.createElement("label");l.innerHTML="<span>"+(i+1)+"</span>";const inp=document.createElement("input");inp.type="text";inp.value=st.names[i];inp.placeholder=String(i+1);inp.addEventListener("input",()=>{st.names[i]=inp.value;save();renderHope();renderPrev()});l.appendChild(inp);box.appendChild(l)}}
-$("no7").checked=!!st.no7;$("last7").value=st.last7||"";$("first7").value=st.first7||"";
-$("no7").addEventListener("change",()=>{st.no7=$("no7").checked;save();renderPeriod()});
-$("last7").addEventListener("change",()=>{st.last7=$("last7").value||"";save();renderPeriod()});
-$("first7").addEventListener("change",()=>{st.first7=$("first7").value||"";save();renderPeriod()});
-$("clearFirst7").addEventListener("click",()=>{st.first7="";$("first7").value="";save();renderPeriod()});
-$("clearLast7").addEventListener("click",()=>{st.last7="";$("last7").value="";save();renderPeriod()});
-$("no8").checked=!!st.no8;$("last8").value=st.last8||"";$("first8").value=st.first8||"";
-[["no8","checked"]].forEach(()=>{});
-$("no8").addEventListener("change",()=>{st.no8=$("no8").checked;save()});
-$("first8").addEventListener("change",()=>{st.first8=$("first8").value||"";save()});
-$("last8").addEventListener("change",()=>{st.last8=$("last8").value||"";save()});
-$("clearFirst8").addEventListener("click",()=>{st.first8="";$("first8").value="";save()});
-$("clearLast8").addEventListener("click",()=>{st.last8="";$("last8").value="";save()});
-["mode8","mode7","coverWd","coverBy","rotNext"].forEach(id=>{const el=$(id);el.value=String(st[id]);el.addEventListener("change",()=>{st[id]=(id==="coverWd"||id==="rotNext")?parseInt(el.value,10):el.value;save()})});
-$("bfMk").checked=st.bfMk!==false;$("bfMk").addEventListener("change",()=>{st.bfMk=$("bfMk").checked;save()});
-function gone8At(d){const k=key(d);return !!st.no8||(!!st.last8&&k>st.last8)||(!!st.first8&&k<st.first8)}
-function gone7At(d){const k=key(d);return !!st.no7||(!!st.last7&&k>st.last7)||(!!st.first7&&k<st.first7)}
-["off7min","off7max","run12","run35","minB"].forEach(k=>{const el=$(k);el.value=st[k];el.addEventListener("change",()=>{const v=parseInt(el.value,10);if(!isNaN(v)){st[k]=v;save();renderPeriod()}})});
+/* ---------- 保存（IndexedDB、失敗時はメモリのみ） ---------- */
+let db=null;
+function openDB(){return new Promise(r=>{try{const q=indexedDB.open('kansai-pitch',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'id'});q.onsuccess=()=>{db=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
+function loadAll(){return new Promise(r=>{if(!db)return r([]);try{const q=db.transaction('p').objectStore('p').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])}catch(e){r([])}})}
+function save(p){try{if(db)db.transaction('p','readwrite').objectStore('p').put(p)}catch(e){}}
+function remove(id){try{if(db)db.transaction('p','readwrite').objectStore('p').delete(id)}catch(e){}}
+function ac(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();return ctx}
 
-function headRow(days,extraCls){let h="<tr><th class='nm'></th>";days.forEach(d=>{const w=wdOf(d);const c=w===6?"sun":w===5?"sat":"";h+="<th class='"+c+"'>"+md(d)+"<br>"+WD[w]+"</th>"});return h+"</tr>"}
+/* ---------- ピッチ抽出（YIN法） ---------- */
+function pitchTrack(buf,s0=0,s1=1){
+  const sr0=buf.sampleRate;let x=buf.getChannelData(0);
+  x=x.subarray(Math.floor(x.length*s0),Math.floor(x.length*s1));
+  const k=Math.max(1,Math.floor(sr0/11025)),sr=sr0/k,n=Math.floor(x.length/k),d=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let j=0;j<k;j++)s+=x[i*k+j];d[i]=s/k}
+  const W=Math.round(sr*.035),H=Math.round(sr*.005),lo=Math.floor(sr/600),hi=Math.ceil(sr/65);
+  const rms=[];for(let p=0;p+W+hi+1<n;p+=H){let e=0;for(let i=0;i<W;i++)e+=d[p+i]*d[p+i];rms.push(Math.sqrt(e/W))}
+  const mx=Math.max(...rms,1e-9),fr=[],df=new Float32Array(hi+2),cm=new Float32Array(hi+2);let idx=0;
+  for(let p=0;p+W+hi+1<n;p+=H,idx++){
+    if(rms[idx]<mx*.1||rms[idx]<.003){fr.push(null);continue}
+    let run=0;cm[0]=1;
+    for(let t=1;t<=hi+1;t++){let s=0;for(let i=0;i<W;i++){const v=d[p+i]-d[p+i+t];s+=v*v}df[t]=s;run+=s;cm[t]=run?s*t/run:1}
+    let tau=-1;
+    for(let t=lo;t<=hi;t++){if(cm[t]<.15){while(t+1<=hi&&cm[t+1]<cm[t])t++;tau=t;break}}
+    if(tau<0){let m=1e9;for(let t=lo;t<=hi;t++)if(cm[t]<m){m=cm[t];tau=t}if(m>.3){fr.push(null);continue}}
+    const a=cm[tau-1],b=cm[tau],c=cm[tau+1],dn=a-2*b+c,L=dn>0?tau+.5*(a-c)/dn:tau;
+    fr.push(sr/L)}
+  const v=fr.filter(f=>f).sort((a,b)=>a-b);if(v.length<6)return null;
+  const med=v[v.length>>1];
+  for(let i=0;i<fr.length;i++){let f=fr[i];if(!f)continue;if(f>med*1.8)f/=2;else if(f<med*.55)f*=2;fr[i]=f}
+  let sm=fr.map((f,i)=>{if(!f)return null;const w=[];for(let j=i-2;j<=i+2;j++)if(fr[j])w.push(fr[j]);w.sort((a,b)=>a-b);return w[w.length>>1]});
+  // 5フレーム未満の細切れ（雑音）を消す
+  for(let i=0;i<sm.length;){if(sm[i]==null){i++;continue}let j=i;while(j<sm.length&&sm[j]!=null)j++;if(j-i<6)for(let q=i;q<j;q++)sm[q]=null;i=j}
+  sm=sm.map((f,i)=>f==null?null:(()=>{let s=0,c=0;for(let j=i-1;j<=i+1;j++)if(sm[j]!=null){s+=sm[j];c++}return s/c})());
+  let s=0,e=sm.length-1;while(s<e&&sm[s]==null)s++;while(e>s&&sm[e]==null)e--;
+  const seg=sm.slice(s,e+1),v2=seg.filter(f=>f).sort((a,b)=>a-b);if(v2.length<6)return null;
+  const m2=v2[v2.length>>1];
+  return {p:seg.map(f=>f?12*Math.log2(f/m2):null),e:rms.slice(s,e+1).map(r=>Math.sqrt(r/mx)),a:s/sm.length,b:(e+1)/sm.length}; // 半音（話者の中央値=0）
+}
+function fill(a){const o=a.slice();let last=null;for(let i=0;i<o.length;i++){if(o[i]!=null){if(last!=null&&i-last>1)for(let j=last+1;j<i;j++)o[j]=o[last]+(o[i]-o[last])*(j-last)/(i-last);last=i}}
+  const f=o.findIndex(v=>v!=null);for(let i=0;i<f;i++)o[i]=o[f];for(let i=o.length-1;i>=0&&o[i]==null;i--)o[i]=o[last];return o}
+function rsN(a,M){const o=[];for(let i=0;i<M;i++){const t=i*(a.length-1)/(M-1),j=Math.floor(t),f=t-j,u=a[j],w=a[Math.min(j+1,a.length-1)];o.push(u==null||w==null?(f<.5?u:w):u*(1-f)+w*f)}return o}
+const cls=x=>x>1.2?1:x<-1.2?-1:0;
+function segRange(k){return [Math.floor(k*N/K),Math.floor((k+1)*N/K)-1]}
 
-// ---------- UI: hope grid ----------
-function renderHope(){const days=periodDays();const t=$("hopeGrid");let h=headRow(days);
- for(let p=0;p<MEMBERS;p++){h+="<tr><td class='nm'>"+escapeHtml(nameOf(p))+"</td>";days.forEach(d=>{const k=key(d);const v=st.hope[p+":"+k];const w=wdOf(d);const cls="cell"+(v===2?" w":v?" x":"")+(w<3&&v!==2?" mw":"");h+="<td class='"+cls+"' data-p='"+p+"' data-k='"+k+"'>"+(v===2?"出":v?"×":"")+"</td>"});h+="</tr>"}
- t.innerHTML=h}
-let hopeMode=1;
-function setMode(m){hopeMode=m;$("modeX").classList.toggle("on",m===1);$("modeW").classList.toggle("on",m===2);$("modeE").classList.toggle("on",m===0)}
-$("modeX").addEventListener("click",()=>setMode(1));$("modeW").addEventListener("click",()=>setMode(2));$("modeE").addEventListener("click",()=>setMode(0));
-$("hopeGrid").addEventListener("click",e=>{const td=e.target.closest("td.cell");if(!td)return;const k=td.dataset.p+":"+td.dataset.k;const v=st.hope[k];
- if(hopeMode===0||v===hopeMode)delete st.hope[k];else st.hope[k]=hopeMode;save();
- const nv=st.hope[k];const w=wdOf(parse(td.dataset.k));td.className="cell"+(nv===2?" w":nv?" x":"")+(w<3&&nv!==2?" mw":"");td.textContent=nv===2?"出":nv?"×":""});
-$("clearHope").addEventListener("click",()=>{const days=periodDays().map(key);Object.keys(st.hope).forEach(k=>{if(days.includes(k.split(":")[1]))delete st.hope[k]});save();renderHope()});
+/* ---------- 比較（DTWで速さを合わせる） ---------- */
+function compare(ref,me){
+  const A=fill(rsN(ref,N)),Bn=rsN(me,N),B=fill(Bn),inf=1e9,band=36;
+  const D=Array.from({length:N+1},()=>new Float64Array(N+1).fill(inf));D[0][0]=0;
+  for(let i=1;i<=N;i++)for(let j=Math.max(1,i-band);j<=Math.min(N,i+band);j++){const c=Math.abs(A[i-1]-B[j-1]);D[i][j]=c+Math.min(D[i-1][j],D[i][j-1],D[i-1][j-1])}
+  let i=N,j=N;const path=[];while(i>0&&j>0){path.push([i-1,j-1]);const m=Math.min(D[i-1][j-1],D[i-1][j],D[i][j-1]);if(m===D[i-1][j-1]){i--;j--}else if(m===D[i-1][j])i--;else j--}
+  path.reverse();
+  const sum=new Array(N).fill(0),cnt=new Array(N).fill(0),inv=new Array(N).fill(null),Bv=new Array(N).fill(false);
+  for(const [a,b] of path){sum[a]+=B[b];cnt[a]++;if(inv[b]==null)inv[b]=a;if(Bn[b]!=null)Bv[a]=true}
+  const Bw=sum.map((s,a)=>s/(cnt[a]||1));
+  const avg=A.reduce((s,v,a)=>s+Math.abs(v-Bw[a]),0)/N;
+  const segs=[],fb=[];let pen=0;
+  for(let k=0;k<K;k++){const [a0,a1]=segRange(k);let dsum=0;for(let a=a0;a<=a1;a++)dsum+=Bw[a]-A[a];
+    const diff=dsum/(a1-a0+1),tr=A[a1]-A[a0],tu=Bw[a1]-Bw[a0],r=cls(tr),u=cls(tu);
+    const shapeOk=r===u||Math.abs(tr-tu)<1.5,levelOk=Math.abs(diff)<1.5;
+    segs.push({r,u,m:shapeOk&&levelOk?'ok':shapeOk||levelOk?'mid':'bad'});
+    if(!shapeOk){pen+=7;fb.push(`${SEGN[k]}：お手本は「${TRN[r]}」なのに、あなたは「${TRN[u]}」になっています`)}
+    if(!levelOk){pen+=4;fb.push(`${SEGN[k]}：お手本より${diff>0?'高い':'低い'}です（約${Math.abs(diff).toFixed(1)}半音）`)}}
+  const score=Math.max(0,Math.min(100,Math.round(100-avg*20-pen)));
+  return {score,fb,segs,Bw,Bv,inv}
+}
+function refSegs(ref){const A=fill(rsN(ref,N));return Array.from({length:K},(_,k)=>{const [a0,a1]=segRange(k);return {r:cls(A[a1]-A[a0])}})}
 
-// ---------- UI: previous grid ----------
-const PREV_MEMBERS=[0,1,2,3,4,6];
-function renderPrev(){const days=prevDays();const t=$("prevGrid");let h=headRow(days);
- PREV_MEMBERS.forEach(p=>{h+="<tr><td class='nm'>"+escapeHtml(nameOf(p))+"</td>";days.forEach(d=>{const k=key(d);const v=st.prev[p+":"+k]||"";h+="<td class='cell' data-p='"+p+"' data-k='"+k+"'>"+v+"</td>"});h+="</tr>"});
- t.innerHTML=h}
-let prevMode="B";
-document.querySelectorAll(".pmodes button").forEach(b=>b.addEventListener("click",()=>{prevMode=b.dataset.v;document.querySelectorAll(".pmodes button").forEach(x=>x.classList.toggle("on",x===b))}));
-$("prevGrid").addEventListener("click",e=>{const td=e.target.closest("td.cell");if(!td)return;const k=td.dataset.p+":"+td.dataset.k;const cur=st.prev[k]||"";
- const nx=(prevMode===""||cur===prevMode)?"":prevMode;if(nx)st.prev[k]=nx;else delete st.prev[k];save();td.textContent=nx});
-$("clearPrev").addEventListener("click",()=>{const days=prevDays().map(key);Object.keys(st.prev).forEach(k=>{if(days.includes(k.split(":")[1]))delete st.prev[k]});save();renderPrev();$("photoStatus").textContent=""});
+/* ---------- 描画 ---------- */
+let cursor=null;
+// CSSの色（light-dark含む）を実際の色に変換してキャンバスで使う
+function cssCol(v){const e=document.createElement('span');e.style.color=`var(${v})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c}
+function drawPlot(){
+  const c=$('plot'),W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;
+  const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  const ink=cssCol('--ref'),ln=cssCol('--line'),sub=cssCol('--sub');
+  const refD=refT?rsN(refT.p,N):null,meD=last&&refD?last.Bw.map((v,a)=>last.Bv[a]?v:null):null;
+  const all=[...(refD||[]),...(meD||[])].filter(v=>v!=null);
+  const lim=Math.max(4,...all.map(Math.abs))+1.2,px=16,py=24,eh=H*.2,y=v=>(H-eh)/2-v/lim*((H-eh)/2-py)+4,X=a=>px+(W-2*px)*a/(N-1);
+  // 区間の色分け
+  if(refD){for(let k=0;k<K;k++){const [a0,a1]=segRange(k),x0=X(a0),x1=k===K-1?W-px:X(a1+1);
+    if(last){const m=last.segs[k].m;g.fillStyle=m==='bad'?'rgba(215,38,46,.16)':m==='mid'?'rgba(232,184,74,.16)':'rgba(60,180,100,.14)';g.fillRect(x0,0,x1-x0,H)}
+    if(k){g.strokeStyle=sub;g.globalAlpha=.4;g.lineWidth=1;g.beginPath();g.moveTo(x0,0);g.lineTo(x0,H);g.stroke();g.globalAlpha=1}}}
+  // 半音の目盛り（2半音ごと）
+  g.lineWidth=1;for(let v=-Math.floor(lim/2)*2;v<=lim;v+=2){if(y(v)<4||y(v)>H-eh)continue;g.strokeStyle=sub;g.globalAlpha=v===0?.6:.16;g.setLineDash(v===0?[4,4]:[]);
+    g.beginPath();g.moveTo(px,y(v));g.lineTo(W-px,y(v));g.stroke()}g.globalAlpha=1;g.setLineDash([]);
+  g.fillStyle=sub;g.font='12px sans-serif';g.fillText('高',4,14);g.fillText('低',4,H-eh-4);
+  // お手本の声の大きさ（音のかたまり＝音節の目安）
+  if(refT&&refT.e){const E=rsN(refT.e,N);g.fillStyle=ink;g.globalAlpha=.16;g.beginPath();g.moveTo(X(0),H-2);
+    E.forEach((v,i)=>g.lineTo(X(i),H-2-(v||0)*(eh-6)));g.lineTo(X(N-1),H-2);g.closePath();g.fill();g.globalAlpha=1;
+    g.fillStyle=sub;g.font='11px sans-serif';g.fillText('声の大きさ',px+2,H-eh+10)}
+  const line=(a,col,w)=>{if(!a)return;g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();let pen=false;
+    a.forEach((v,i)=>{if(v==null){pen=false;return}pen?g.lineTo(X(i),y(v)):g.moveTo(X(i),y(v));pen=true});g.stroke()};
+  const bridge=(a,col)=>{if(!a||!a.some(v=>v!=null))return;g.globalAlpha=.45;g.setLineDash([3,5]);line(fill(a),col,1.5);g.setLineDash([]);g.globalAlpha=1};
+  bridge(refD,ink);bridge(meD,'#d7262e');
+  line(refD,ink,5);line(meD,'#d7262e',3);
+  // お手本の「下がり目」（アクセントの核）に印
+  if(refD){const A=fill(refD),marks=[];for(let a=2;a<N-4;a++){if(refD[a]==null)continue;if(A[a]<Math.max(A[a-1],A[a-2])-.01||A[a+4]>A[a]-.3)continue;
+      let mn=A[a];for(let b=a+1;b<Math.min(N,a+Math.round(N*.12));b++)mn=Math.min(mn,A[b]);if(A[a]-mn>=2.2){let e=a;while(e+1<N&&A[e+1]>=A[e]-.04&&A[e+1]>=A[a]-.4)e++;a=e;const l=marks[marks.length-1];if(l&&a-l[0]<=2)marks[marks.length-1]=[a,Math.max(l[1],A[a]-mn)];else marks.push([a,A[a]-mn])}}
+    marks.sort((p,q)=>q[1]-p[1]);const pick=[];for(const m of marks)if(pick.every(p=>Math.abs(p[0]-m[0])>N*.08))pick.push(m);
+    g.fillStyle=ink;g.font='bold 11px sans-serif';g.textAlign='center';
+    for(const [a] of pick.slice(0,3)){const xx=X(a),yy=y(A[a])-10;g.beginPath();g.moveTo(xx-5,yy-6);g.lineTo(xx+5,yy-6);g.lineTo(xx,yy);g.closePath();g.fill();if(yy>24)g.fillText('下がり目',xx,yy-9)}
+    g.textAlign='start'}
+  if(cursor!=null&&cursor>=0&&cursor<=N-1){g.strokeStyle='#d7262e';g.lineWidth=2;g.beginPath();g.moveTo(X(cursor),0);g.lineTo(X(cursor),H);g.stroke()}
+  if(!refD){g.fillStyle=sub;g.font='15px sans-serif';g.textAlign='center';g.fillText('まずは下の「お手本の声」を入れてください',W/2,H/2-12);g.textAlign='start'}
+}
+function renderShape(){
+  try{updMix()}catch(e){}
+  if(!refT){$('shape').innerHTML='';return}
+  const segs=last?last.segs:refSegs(refT.p);
+  let h='<div></div>'+SEGN.map(s=>`<div class="l">${s}</div>`).join('');
+  h+='<div class="h">お手本</div>'+segs.map(s=>`<div class="c">${ARW[s.r]}</div>`).join('');
+  if(last){h+='<div class="h">あなた</div>'+segs.map(s=>`<div class="c ${s.m}">${ARW[s.u]}</div>`).join('');
+    h+='<div class="h">判定</div>'+segs.map(s=>`<div class="c ${s.m}">${s.m==='ok'?'○':s.m==='mid'?'△':'×'}</div>`).join('')}
+  $('shape').innerHTML=h;
+}
+new ResizeObserver(()=>{if(!$('detail').hidden){drawPlot();drawWave()}}).observe($('plot'));
 
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function renderAll(){renderPeriod();renderHope();renderPrev()}
-renderNames();renderAll();
+function drawWave(){
+  if(!refBuf||$('trimBox').hidden)return;const c=$('wave'),W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;
+  const g=c.getContext('2d');g.scale(dpr,dpr);const d=refBuf.getChannelData(0),st=Math.max(1,Math.floor(d.length/W));
+  const s0=+$('tS').value/1000,s1=+$('tE').value/1000;
+  for(let x=0;x<W;x++){let m=0;for(let i=x*st;i<(x+1)*st&&i<d.length;i+=4)m=Math.max(m,Math.abs(d[i]));const inR=x/W>=s0&&x/W<=s1;
+    g.fillStyle=inR?'#d7262e':'#9995';const h=Math.max(1,m*H);g.fillRect(x,(H-h)/2,1,h)}
+}
 
-// ---------- photo reading (Claude) ----------
-let sampleApi=null;
-(async()=>{try{if(!window.claude||!window.claude.use)return;const s=await window.claude.use("sample");if(!s)return;let lim=null;try{lim=await s.limits()}catch(e){}
- if(lim&&lim.images===false)return;sampleApi=s;$("photoLabel").classList.remove("hidden")}catch(e){}})();
-function readPrompt(){const days=prevDays();const labels=days.map(d=>md(d)+"("+WD[wdOf(d)]+")");
- return "これはホテル厨房の手書きシフト表の写真です。表の上に日付と曜日の見出しがあり、左の名前欄は隠されていることがあります。\n"+
- "行は上から順に：メンバー1〜5（主にBの行）、空き行、メンバー6（月火だけAが書かれる行）、空き行、メンバー7（主にBの行）、メンバー8（主にAの行）です。空き行は数えないでください。\n"+
- "次の"+days.length+"日分の列だけを読み取ってください："+labels.join("、")+"。\n"+
- "各マスは次のどれかで答えてください：\"B\"＝B、\"Ⓑ\"＝丸で囲まれたB、\"Ⓐ\"＝丸で囲まれたA、\"A\"＝A、\"／\"＝斜線や×（休み）、\"\"＝空欄。\n"+
- "メンバー1,2,3,4,5,7について、古い日付から順に"+days.length+"個ずつの配列で、JSONだけを出力してください。説明は不要です。\n"+
- "形式：{\"1\":[…],\"2\":[…],\"3\":[…],\"4\":[…],\"5\":[…],\"7\":[…]}\n"+
- "写真にその日付の列が無い場合は、その列を\"?\"にしてください。"}
-function applyPrevText(text){const days=prevDays();
-  const m=String(text||"").replace(/[“”]/g,'"').match(/\{[\s\S]*\}/);if(!m)throw new Error("{ } で囲まれた答えが見つかりません");
-  const obj=JSON.parse(m[0]);let n=0,unk=0;
-  PREV_MEMBERS.forEach(p=>{const arr=obj[String(p+1)];if(!Array.isArray(arr))return;days.forEach((d,i)=>{let v=String(arr[i]==null?"":arr[i]).trim();
-   if(v==="?"){unk++;return}
-   if(/^[Ⓑⓑ]$|^\(B\)$|^○B$|^B○$/.test(v))v="Ⓑ";else if(/^[Ⓐⓐ]$|^\(A\)$|^○A$|^A○$/.test(v))v="Ⓐ";else if(/^[BＢ]$/.test(v))v="B";else if(/^[AＡ]$/.test(v))v="A";else if(/^[\/／×xX✕]$/.test(v))v="／";else v="";
-   const k=p+":"+key(d);if(v)st.prev[k]=v;else delete st.prev[k];n++})});
-  if(!n)throw new Error("メンバーの行が見つかりません");
-  save();renderPrev();
-  return "<span class='ok'>読み取りました。</span>内容を確認して、違うマスはタップで直してください。"+(unk?"（写真に無かった日付が"+unk+"マスあります）":"")}
-$("photo").addEventListener("change",async e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f||!sampleApi)return;
- $("photoStatus").textContent="写真を読み取り中…（少し時間がかかります）";
- try{const res=await sampleApi(readPrompt(),{images:[f],modelTier:"complex"});
-  $("photoStatus").innerHTML=applyPrevText(res.text);
- }catch(err){const msg=err&&err.code==="not_granted"?"写真の読み取りが許可されませんでした。":err&&err.code==="rate_limited"?"混み合っています。少し時間をおいて試してください。":"読み取りに失敗しました（"+escapeHtml(err&&err.message||String(err))+"）。";
-  $("photoStatus").innerHTML="<span class='ng'>"+msg+"</span>マスをタップして手入力もできます。"}});
+/* ---------- WAV化（正確な切り出し再生のため） ---------- */
+function toWav(buf,s0=0,s1=1){
+  const ch=buf.getChannelData(0),a=Math.floor(ch.length*s0),b=Math.floor(ch.length*s1),n=b-a,sr=buf.sampleRate;
+  const dv=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');dv.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const v=Math.max(-1,Math.min(1,ch[a+i]));dv.setInt16(44+i*2,v*32767,true)}
+  return new Blob([dv],{type:'audio/wav'});
+}
 
-function copyText(t){const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";document.body.appendChild(ta);
- ta.focus();ta.select();ta.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();return ok}
-$("copyPrompt").addEventListener("click",async()=>{const t=readPrompt();let ok=false;
- try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);ok=true}}catch(e){}
- if(!ok)ok=copyText(t);
- const m=$("copyMsg");
- if(ok){m.className="copied";m.textContent="✓ 指示文をコピーしました"}else{m.className="ng";m.textContent="コピーできませんでした。下の欄の文を長押しでコピーしてください";$("pasteBox").value=t}
- clearTimeout(m._t);m._t=setTimeout(()=>{m.textContent=""},4000)});
-$("applyPaste").addEventListener("click",()=>{try{$("pasteStatus").innerHTML=applyPrevText($("pasteBox").value);$("pasteBox").value=""}catch(err){$("pasteStatus").innerHTML="<span class='ng'>取り込めませんでした（"+escapeHtml(err.message||String(err))+"）。</span>AIの答えの { から } までを全部貼り付けてください。"}});
+/* ---------- BGM・雑音をおさえる（スペクトル減算＋声の帯域だけ残す） ---------- */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const p=i+j,q=p+len/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function denoise(buf){
+  const sr0=buf.sampleRate,nc=buf.numberOfChannels||1,len=buf.length,k=Math.max(1,Math.floor(sr0/16000)),sr=sr0/k,n=Math.floor(len/k),x=new Float32Array(n);
+  const chs=[];for(let c=0;c<nc;c++)chs.push(buf.getChannelData(c));
+  for(let i=0;i<n;i++){let s=0;for(const ch of chs)for(let j=0;j<k;j++)s+=ch[i*k+j];x[i]=s/(k*nc)}
+  const N=512,Hp=128,B=N/2+1,win=new Float32Array(N).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N));
+  const F=Math.max(1,Math.floor((n-N)/Hp)+1),mag=[],spec=[];
+  for(let f=0;f<F;f++){const re=new Float32Array(N),im=new Float32Array(N);for(let i=0;i<N;i++)re[i]=(x[f*Hp+i]||0)*win[i];fft(re,im);
+    spec.push([re,im]);const m=new Float32Array(B);for(let b=0;b<B;b++)m[b]=Math.hypot(re[b],im[b]);mag.push(m)}
+  // 各周波数でずっと鳴っている音の量（下から20%の大きさ）を雑音とみなす
+  const noise=new Float32Array(B),col=new Float32Array(F);
+  for(let b=0;b<B;b++){for(let f=0;f<F;f++)col[f]=mag[f][b];const s=col.slice().sort();noise[b]=s[Math.floor(F*.2)]}
+  const lo=Math.floor(75/sr*N),hi=Math.ceil(4000/sr*N),out=new Float32Array(n+N),prev=new Float32Array(B).fill(1);
+  for(let f=0;f<F;f++){const [re,im]=spec[f],m=mag[f];
+    for(let b=0;b<B;b++){let g=b<lo||b>hi?0:Math.max(.06,1-2.2*noise[b]/(m[b]+1e-9));g=.55*g+.45*prev[b];prev[b]=g;
+      re[b]*=g;im[b]*=g;if(b>0&&b<N/2){re[N-b]=re[b];im[N-b]=-im[b]}}
+    for(let i=0;i<N;i++)im[i]=-im[i];fft(re,im);for(let i=0;i<N;i++)out[f*Hp+i]+=re[i]/N/1.5}
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(out[i]));const sc=pk>0?.9/pk:1,y=new Float32Array(n);for(let i=0;i<n;i++)y[i]=out[i]*sc;
+  return {sampleRate:sr,length:n,duration:n/sr,numberOfChannels:1,getChannelData:()=>y};
+}
+let nrOn=true;try{nrOn=localStorage.getItem('kansai-nr')!=='0'}catch(e){}
+function prep(raw){return nrOn?denoise(raw):raw}
 
-// ---------- solver (Web Worker) ----------
-const workerSrc=`
-function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
-self.onmessage=function(ev){const c=ev.data;const D=c.D,wd=c.wd;
- // person index: 0-4 = members1-5, 5 = member7
- const P=6, mem=[0,1,2,3,4,6];
- const hopeOff=[];for(let k=0;k<P;k++)hopeOff.push(k===5?c.hope[6].map((v,i)=>v||c.gone7[i]||(c.lock7[i]&&!c.on7[i])):c.hope[mem[k]]);
- const fixA7=c.fixA7;
- const fixedOn=[];for(let k=0;k<P;k++){const a=new Array(D).fill(false);if(k===5)for(let i=0;i<D;i++)if(fixA7[i]||c.on7[i])a[i]=true;for(let i=0;i<D;i++)if(c.force[mem[k]][i]&&!hopeOff[k][i])a[i]=true;fixedOn.push(a)}
- const lim=k=>k<2?c.run12:c.run35;
- let SW=1;
- function score(S){let s=0,t=0;
-  for(let i=0;i<D;i++){let regs=0;for(let k=0;k<5;k++)regs+=S[k][i];const b=regs+(S[5][i]&&c.b7[i]?1:0)+c.xB[i];const w=wd[i];
-   const one2=S[0][i]+S[1][i];
-   if(w<3){if(one2!==1)s+=1000;t+=(b-c.minB)*(b-c.minB)*30}else{if(w>=4&&one2<1)s+=1000;if(b<c.minB+1)t+=(c.minB+1-b)*80}
-   if(w>=4)for(let k=0;k<5;k++)if(!S[k][i]&&!hopeOff[k][i])s+=(k>=2&&(c.gone7[i]||c.lock7[i]))?600:1000;
-   if(S[3][i]+S[4][i]<1)s+=(w>=4?1000:500);if(b<c.minB)s+=1000*(c.minB-b)}
-  for(let k=0;k<P;k++){const row=S[k];let n=0;for(let i=0;i<D;i++)if(!row[i]&&!(k===5&&(c.gone7[i]||c.lock7[i])))n++;
-   if(k<5){if(n!==c.offReg[k])s+=1000*Math.abs(n-c.offReg[k])}else{if(n<c.off7min)s+=1000*(c.off7min-n);if(n>c.off7max)s+=1000*(n-c.off7max)}
-   for(let i=0;i<D;i++){if(hopeOff[k][i]&&row[i])s+=1000;if(fixedOn[k][i]&&!row[i])s+=1000}
-   const pr=c.carry[k];
-   let i=0;while(i<D){if(!row[i]){let j=i;while(j<D&&!row[j])j++;let L=j-i;const leftWork=i===0?pr.prevRun>0:true;if(i===0)L+=pr.prevOff;
-     if(L===1&&leftWork&&j<D)t+=150;if(L>=3)t+=30*(L-2);i=j}else i++}
-   if(k<5){let off=0;for(let a=0;a<D;a++){if(!row[a])off++;if(a>=10&&!row[a-10])off--;if(a>=9&&off<=1)t+=300}}
-   let run=row[0]?pr.prevRun:0;const L2=lim(k);
-   for(let i=0;i<D;i++){run=row[i]?run+1:0;if(run>L2)s+=2000;if(k>=2&&run>L2-1)t+=300}}
-  return s+t*SW}
- function makanai(S,allowShort){
-  const rot=new Array(D).fill(-1);let ptr=c.rotNext;
-  for(let i=0;i<D;i++)if(c.Rd[i]){for(let t=0;t<5;t++){const k=(ptr+t)%5;if(S[k][i]){rot[i]=k;ptr=(k+1)%5;break}}}
-  const nR=rot.filter(x=>x>=0).length;
-  const cap=Math.ceil(D/5)+(nR?2:0);const rid=[];
-  for(let k=0;k<5;k++){const ids=[];let r=-1;
-   for(let i=0;i<D;i++){if(S[k][i]&&(i===0||!S[k][i-1]))r++;ids.push(S[k][i]?r:-1)}rid.push(ids)}
-  const last=[],rc={},cnt=[0,0,0,0,0],short=[0,0,0,0,0],mk=new Array(D).fill(-1);
-  for(let k=0;k<5;k++){last.push(c.carry[k].mkAgo==null?-99:-c.carry[k].mkAgo);if(c.carry[k].prevRun>0&&S[k][0])rc[k+":0"]=c.carry[k].runMk}
-  let nodes=0;
-  function go(i){if(i===D)return true;if(++nodes>200000)return false;
-   if(rot[i]>=0&&c.bfMk){const k=rot[i];const kk=k+":"+rid[k][i];mk[i]=k;cnt[k]++;const ol=last[k];last[k]=i;rc[kk]=(rc[kk]||0)+1;
-    if(go(i+1))return true;cnt[k]--;last[k]=ol;rc[kk]--;mk[i]=-1;return false}
-   const w=[];for(let k=0;k<5;k++)if(S[k][i]&&k!==rot[i])w.push(k);
-   w.sort((a,b)=>cnt[a]-cnt[b]||last[a]-last[b]);
-   for(const k of w){const g=i-last[k];if(g<2)continue;const sh=g===2;if(sh&&(!allowShort||short[k]>=1))continue;if(cnt[k]>=cap)continue;
-    const kk=k+":"+rid[k][i];if((rc[kk]||0)>=2)continue;
-    mk[i]=k;cnt[k]++;const ol=last[k];last[k]=i;rc[kk]=(rc[kk]||0)+1;if(sh)short[k]++;
-    if(go(i+1))return true;
-    cnt[k]--;last[k]=ol;rc[kk]--;if(sh)short[k]--;mk[i]=-1}
-   return false}
-  return go(0)?{mk,cnt,short,rot,ptr}:null}
- const R=rng(c.seed);let best=null;
- for(let t=0;t<c.trials;t++){
-  const S=[];for(let k=0;k<P;k++){const row=new Array(D).fill(1);const cand=[];for(let i=0;i<D;i++)if(!fixedOn[k][i]&&!hopeOff[k][i]&&!(k<5&&wd[i]>=4))cand.push(i);
-    const hs=[];for(let i=0;i<D;i++)if(hopeOff[k][i])hs.push(i);hs.forEach(i=>row[i]=0);
-    let need=(k<5?c.offReg[k]:Math.round((c.off7min+c.off7max)/2)+c.gone7.filter((g,i)=>g||(c.lock7[i]&&!c.on7[i])).length)-hs.length;
-    while(need>0&&cand.length){const j=Math.floor(R()*cand.length);row[cand[j]]=0;cand.splice(j,1);need--}
-    S.push(row)}
-  SW=0.05;let cur=score(S),T=c.T0||800;const TF=Math.pow(0.5/(c.T0||800),1/c.iters);
-  for(let it=0;it<c.iters;it++){const k=Math.floor(R()*P);
-   if(k===5&&R()<0.3){const a=Math.floor(R()*D);if(fixedOn[k][a]||hopeOff[k][a])continue;S[k][a]^=1;const n=score(S);if(n<=cur||R()<Math.exp((cur-n)/T))cur=n;else S[k][a]^=1}
-   else{const a=Math.floor(R()*D),b=Math.floor(R()*D);if(S[k][a]===S[k][b])continue;if(fixedOn[k][a]||fixedOn[k][b]||hopeOff[k][a]||hopeOff[k][b])continue;
-    S[k][a]^=1;S[k][b]^=1;const n=score(S);if(n<=cur||R()<Math.exp((cur-n)/T))cur=n;else{S[k][a]^=1;S[k][b]^=1}}
-   T=Math.max(0.5,T*TF);if(it===Math.floor(c.iters*0.5)){SW=1;cur=score(S)}
-   if(it%20000===0)self.postMessage({type:"progress",v:(t+it/c.iters)/c.trials})}
-  let m=makanai(S,false);let usedShort=false;if(!m){m=makanai(S,true);usedShort=!!m}
-  const sc=cur+(m?0:100000)+(usedShort?50:0);
-  if(!best||sc<best.sc)best={sc,S:S.map(r=>r.slice()),m,raw:cur}
- }
- self.postMessage({type:"done",best})};
-`;
-const workerUrl=URL.createObjectURL(new Blob([workerSrc],{type:"text/javascript"}));
-let worker=null,lastResult=null,seedBump=0;
+// 保存用：元ファイルに頼らない軽いWAVのコピーを作る（16kHz前後・モノラル）
+function packWav(buf){
+  const ch=buf.getChannelData(0),sr0=buf.sampleRate,k=Math.max(1,Math.floor(sr0/16000)),n=Math.floor(ch.length/k),sr=Math.round(sr0/k);
+  const dv=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');dv.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){let s=0;for(let j=0;j<k;j++)s+=ch[i*k+j];dv.setInt16(44+i*2,Math.max(-1,Math.min(1,s/k))*32767,true)}
+  return new Blob([dv],{type:'audio/wav'});
+}
 
-function buildConfig(){const days=periodDays(),D=days.length,wd=days.map(wdOf);
- const hope=[],force=[];for(let p=0;p<MEMBERS;p++){hope.push(days.map(d=>st.hope[p+":"+key(d)]===1));force.push(days.map(d=>st.hope[p+":"+key(d)]===2))}
- // breakfast: Mon/Tue -> member6 (idx5), Wed-Sun -> member8 (idx7); if absent -> member7 (idx6)
- const bfIssue=[];
- const gone7=days.map(gone7At),gone8=days.map(gone8At);
- for(let i=0;i<D;i++){if(gone7[i]){hope[6][i]=false;force[6][i]=false}if(gone8[i]){hope[7][i]=false;force[7][i]=false}}
- // breakfast holder per day: "6","7","8","R"(regular rotation)
- const b8d=[],holder=[],mode=[],fixA7=[],lock7=[],on7=[],sym7=[],b7=[],xB=[],Rd=[];
- const cw=parseInt(st.coverWd,10);
- for(let i=0;i<D;i++){const w=wd[i],p7=!gone7[i],p8=!gone8[i];let h=null,m="A";
-  const role7=p7&&!p8; // 7 takes 8's place
-  if(w<2){if(!hope[5][i])h="6"}
-  else{if(p8){if(!hope[7][i]){h="8";m=gone7[i]?st.mode8:"A"}}else if(p7){if(!hope[6][i]){h="7";m=st.mode7}}}
-  let coverOff=null;
-  if((h==="7"||h==="8")&&m==="Ⓐ"&&w===cw){coverOff=h;h=(st.coverBy==="6"&&!hope[5][i])?"6":"R";m="A"}
-  const b8=coverOff==="8"&&h==="R"; // 8 works day shift while a regular does breakfast
-  if(!h){ // fallback
-   if(p7&&!hope[6][i]&&!role7){h="7";m="A"}else h="R"}
-  holder.push(h);mode.push(m);Rd.push(h==="R");
-  xB.push((h==="8"&&m==="Ⓐ")||b8?1:0);b8d.push(b8);
-  // member 7
-  const f=(h==="7"&&!role7);fixA7.push(f);
-  const c7=coverOff==="7"&&h==="R"; // 7 works day shift while a regular does breakfast
-  const lk=role7;lock7.push(lk);on7.push(lk&&(h==="7"||c7));
-  sym7.push(h==="7"?m:"B");b7.push(h==="7"?m==="Ⓐ":true);
- }
- // carry-over
- const pd=prevDays();const mem=[0,1,2,3,4,6];
- const carry=mem.map(p=>{const v=pd.map(d=>st.prev[p+":"+key(d)]||"");const work=x=>x==="B"||x==="Ⓑ"||x==="A"||x==="Ⓐ";const isMk=x=>x==="Ⓑ"||(p<5&&x==="Ⓐ");
-  let prevRun=0;for(let i=v.length-1;i>=0&&work(v[i]);i--)prevRun++;
-  let prevOff=0;if(prevRun===0)for(let i=v.length-1;i>=0&&!work(v[i]);i--)prevOff++;
-  let mkAgo=null;for(let i=v.length-1;i>=0;i--)if(isMk(v[i])){mkAgo=v.length-i;break}
-  let runMk=0;for(let i=v.length-1;i>=v.length-prevRun;i--)if(isMk(v[i]))runMk++;
-  const gs=gsStart();let mOff=0;pd.forEach((d,i)=>{if(d>=gs&&!work(v[i]))mOff++});
-  const known=v.some(x=>x);return {prevRun:known?prevRun:0,prevOff:known?Math.min(prevOff,2):0,mkAgo:known?mkAgo:null,runMk,mOff:known?mOff:0}});
- const T=offTargets(carry);const act7=gone7.filter((g,i)=>!g&&!lock7[i]).length/D;T.min=Math.round(T.min*act7);T.max=Math.round(T.max*act7);
- return {days,cfg:{D,wd,hope,force,fixA7,gone7,gone8,b8d,holder,mode,lock7,on7,sym7,b7,xB,Rd,rotNext:parseInt(st.rotNext,10)||0,bfMk:st.bfMk!==false,carry,offReg:T.reg,off7min:T.min,off7max:T.max,run12:st.run12,run35:st.run35,minB:st.minB,trials:20,iters:150000,seed:(Date.now()+(++seedBump)*7919)>>>0},bfIssue}}
+/* ---------- 一覧 ---------- */
+function renderList(){
+  $('list').innerHTML=phrases.length?phrases.map(p=>{const best=p.attempts?.length?Math.max(...p.attempts.map(a=>a.score)):null;
+    return `<li class="item" data-id="${esc(p.id)}"><div><b>${esc(p.text)}</b><div class="note">${p.ref?'お手本あり':'お手本未登録'}・練習${p.attempts?.length||0}回</div></div>
+    <div class="score">${best==null?'<small>未練習</small>':best+'<small> 点</small>'}</div></li>`}).join(''):'<li class="empty">まだフレーズがありません。下から追加してください。</li>';
+  $('chips').innerHTML=SUGG.filter(s=>!phrases.some(p=>p.text===s)).map(s=>`<button data-s="${esc(s)}">${esc(s)}</button>`).join('');
+}
+$('list').onclick=e=>{const li=e.target.closest('.item');if(li)openPhrase(li.dataset.id)};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b)add(b.dataset.s)};
+$('addBtn').onclick=()=>{const t=$('newText').value.trim();if(t){add(t);$('newText').value=''}};
+$('newText').onkeydown=e=>{if(e.key==='Enter')$('addBtn').click()};
+function add(t){const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),text:t,ref:null,trim:[0,1],attempts:[],created:Date.now()};phrases.unshift(p);save(p);openPhrase(p.id)}
 
-function runSolver(){if(worker)worker.terminate();const {days,cfg,bfIssue}=buildConfig();
- $("run").disabled=true;$("rerun").disabled=true;$("barWrap").classList.remove("hidden");$("bar").style.width="2%";$("runStatus").textContent="作成中…（スマホだと数十秒かかることがあります）";
- worker=new Worker(workerUrl);
- worker.onmessage=ev=>{const m=ev.data;if(m.type==="progress"){$("bar").style.width=Math.max(2,Math.round(m.v*100))+"%";return}
-  if(m.type==="done"){worker.terminate();worker=null;$("run").disabled=false;$("rerun").disabled=false;$("barWrap").classList.add("hidden");
-   lastResult=assemble(days,cfg,m.best,bfIssue);showResult(lastResult);$("runStatus").textContent=""}};
- worker.onerror=e=>{$("run").disabled=false;$("rerun").disabled=false;$("barWrap").classList.add("hidden");$("runStatus").innerHTML="<span class='ng'>作成中にエラーが起きました："+escapeHtml(e.message||"")+"</span>"};
- worker.postMessage(cfg)}
-$("run").addEventListener("click",runSolver);
-$("rerun").addEventListener("click",runSolver);
+/* ---------- 詳細 ---------- */
+function msg(h){$('result').innerHTML=h?`<p class="note">${h}</p>`:''}
+async function openPhrase(id){
+  cur=phrases.find(p=>p.id===id);if(!cur)return;stop();
+  $('home').hidden=true;$('detail').hidden=false;scrollTo(0,0);location.hash='p-'+id.replace(/[^a-z0-9]/gi,'');
+  $('dTitle').textContent=cur.text;meRaw=refRaw=refT=meT=meBuf=refBuf=refWav=meWav=last=null;msg('');$('playMe').disabled=true;
+  $('trimBox').hidden=true;$('tS').value=Math.round(cur.trim[0]*1000);$('tE').value=Math.round(cur.trim[1]*1000);renderTrim();
+  let mig=false;
+  if(cur.ref){try{const raw=await ac().decodeAudioData(await cur.ref.arrayBuffer());refRaw=raw;refBuf=prep(raw);$('trimBox').hidden=false;analyzeRef();if(!cur.packed){cur.ref=packWav(raw);cur.packed=true;mig=true}}catch(e){}}
+  if(cur.lastMe){try{const raw=await ac().decodeAudioData(await cur.lastMe.arrayBuffer());meRaw=raw;meBuf=prep(raw);meWav=toWav(raw);meT=pitchTrack(meBuf);$('playMe').disabled=false;if(!cur.mePacked){cur.lastMe=packWav(raw);cur.mePacked=true;mig=true}}catch(e){}}
+  if(mig)save(cur);
+  $('playRef').disabled=!cur.ref;renderHist();renderBest();lastRaw=null;
+  if(refT&&meT)score(false,'前回の録音を表示しています（▶ 自分の声 で聞けます）');else{renderShape();drawPlot()}
+  drawWave();
+}
+function analyzeRef(){refT=pitchTrack(refBuf,cur.trim[0],cur.trim[1]);refWav=toWav(refRaw||refBuf,cur.trim[0],cur.trim[1])}
+function goHome(){stop();cur=null;$('detail').hidden=true;$('home').hidden=false;history.replaceState(null,'',location.pathname);renderList()}
+$('back').onclick=goHome;
+$('delBtn').onclick=()=>{const b=$('delBtn');if(b.dataset.c){remove(cur.id);phrases=phrases.filter(p=>p!==cur);b.dataset.c='';b.textContent='このフレーズを削除';goHome()}else{b.dataset.c=1;b.textContent='もう一度押すと削除します'}};
 
-function assemble(days,cfg,best,bfIssue){const D=days.length;const S=best.S,mk=best.m?best.m.mk:new Array(D).fill(-1);
- const rows=[];
- const rot=best.m?best.m.rot:new Array(D).fill(-1);
- for(let k=0;k<5;k++)rows.push(days.map((d,i)=>S[k][i]?(rot[i]===k?(cfg.bfMk?"Ⓐ":"A"):mk[i]===k?"Ⓑ":"B"):(cfg.hope[k][i]?"×":"／")));
- const r6=days.map((d,i)=>cfg.hope[5][i]?"×":(cfg.holder[i]==="6"||cfg.force[5][i]?"A":""));
- const r7=days.map((d,i)=>cfg.gone7[i]?"":cfg.hope[6][i]?"×":S[5][i]?cfg.sym7[i]:"／");
- const r8=days.map((d,i)=>cfg.gone8[i]?"":cfg.hope[7][i]?"×":cfg.holder[i]==="8"?cfg.mode[i]:cfg.b8d[i]?"B":cfg.force[7][i]?"A":"／");
- const all=[rows[0],rows[1],rows[2],rows[3],rows[4],r6,r7,r8];
- return {days,cfg,all,best,bfIssue}}
+async function setRef(blob){
+  let raw;try{raw=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('この音声は読み込めませんでした。別の形式で試してください。');return}
+  msg('音声を処理しています…');await new Promise(r=>setTimeout(r,30));refRaw=raw;refBuf=prep(raw);
+  cur.ref=packWav(raw);cur.packed=true;cur.trim=[0,1];cur.trimLocked=false;$('tS').value=0;$('tE').value=1000;save(cur);renderTrim();$('trimBox').hidden=false;
+  analyzeRef();meT=last=null;msg(refT?'':'声がうまく取れませんでした。静かな場所で、はっきり録音してください。');
+  $('playRef').disabled=false;renderShape();drawPlot();drawWave();
+}
+// 範囲のロック（新しいお手本は調整できる状態、確定後はロック）
+function renderTrim(){const L=!!cur&&cur.trimLocked!==false;$('tS').disabled=$('tE').disabled=L;$('trimOk').hidden=L;$('trimEdit').hidden=!L;
+  $('trimState').textContent=L?'🔒 範囲は確定済み':'つまみを動かして範囲を決めてください'}
+$('trimOk').onclick=()=>{if(!cur)return;cur.trimLocked=true;save(cur);renderTrim()};
+$('trimEdit').onclick=()=>{if(!cur)return;cur.trimLocked=false;save(cur);renderTrim()};
+function onTrim(){if(cur&&cur.trimLocked!==false){renderTrim();return}let s=+$('tS').value/1000,e=+$('tE').value/1000;if(e-s<.05)e=Math.min(1,s+.05);cur.trim=[s,e];drawWave();
+  clearTimeout(onTrim.t);onTrim.t=setTimeout(()=>{if(refBuf){analyzeRef();save(cur);if(meT&&refT)score(false);else{last=null;renderShape()}drawPlot()}},250)}
+$('tS').oninput=onTrim;$('tE').oninput=onTrim;
 
-function checks(res){const {days,cfg,all,best,bfIssue}=res;const D=days.length;const out=[];const work=x=>x==="B"||x==="Ⓑ"||x==="A"||x==="Ⓐ";
- const add=(ok,txt)=>out.push({ok,txt});
- let v12=[],vfss=[],v45=[],vB=[],vBf=[];
- for(let i=0;i<D;i++){const w=cfg.wd[i];const a=work(all[0][i]),b=work(all[1][i]);
-  if(w<3&&(a+b)!==1)v12.push(i);const no7d=cfg.gone7[i]||cfg.lock7[i];if(w>=4&&[0,1,2,3,4].some(p=>!work(all[p][i])&&!cfg.hope[p][i]&&!(p>=2&&no7d)))vfss.push(i);if(!(work(all[3][i])||work(all[4][i])))v45.push(i);
-  let nb=0;[0,1,2,3,4,6].forEach(p=>{if(all[p][i]==="B"||all[p][i]==="Ⓑ"||all[p][i]==="Ⓐ"||(p<5&&all[p][i]==="A"))nb++});if(all[7][i]==="Ⓐ"||all[7][i]==="B")nb++;if(nb<cfg.minB)vB.push(i);
-  let na=0;[0,1,2,3,4,5,6,7].forEach(p=>{if(all[p][i]==="A"||all[p][i]==="Ⓐ")na++});if(na<1)vBf.push(i)}
- const ds=arr=>arr.map(i=>md(days[i])).join("・");
- add(!v12.length,"月〜水は1か2のどちらか1人だけ出勤"+(v12.length?"（守れない日："+ds(v12)+"）":""));
- add(!vfss.length,"金土日は1〜5全員出勤（希望休を除く。7がいない日は3〜5が休む場合あり）"+(vfss.length?"（守れない日："+ds(vfss)+"）":""));
- const v45we=v45.filter(i=>cfg.wd[i]>=4),v45wd=v45.filter(i=>cfg.wd[i]<4);
- const we35=[];for(let i=0;i<D;i++)if(cfg.wd[i]>=4&&(cfg.gone7[i]||cfg.lock7[i]))[2,3,4].forEach(p=>{if(!work(all[p][i])&&!cfg.hope[p][i])we35.push(nameOf(p)+" "+md(days[i]))});
- if(we35.length)out.push({ok:null,txt:"3〜5の金土日休み（7が日勤にいないため）："+we35.join("、")});
- add(!v45we.length,"4か5は毎日どちらか出勤"+(v45we.length?"（守れない日："+ds(v45we)+"）":""));
- if(v45wd.length)out.push({ok:null,txt:"4・5が2人とも休みの日（どうしても組めないため、月〜木）："+ds(v45wd)});
- add(!vB.length,"B（日勤）は毎日"+cfg.minB+"人以上"+(vB.length?"（足りない日："+ds(vB)+"）":""));
- add(!vBf.length,"朝食番Aは毎日1人"+(vBf.length?"（いない日："+ds(vBf)+"）":""));
- // runs & offs
- const labels=[0,1,2,3,4,6];const runInfo=[],offInfo=[],single=[];let runNg=[];
- labels.forEach((p,k)=>{let run=work(all[p][0])?cfg.carry[k].prevRun:0,mx=0;for(let i=0;i<D;i++){run=work(all[p][i])?run+1:0;mx=Math.max(mx,run)}
-  const lim=k<2?cfg.run12:cfg.run35;if(mx>lim)runNg.push(nameOf(p)+"："+mx+"連勤");runInfo.push(nameOf(p)+"="+mx);
-  const offs=all[p].filter((x,i)=>!work(x)&&!(k===5&&(cfg.gone7[i]||cfg.lock7[i]))).length;const pm=cfg.carry[k].mOff;offInfo.push(nameOf(p)+"="+(k===5&&cfg.gone7.every((g,i)=>g||cfg.lock7[i])?(cfg.gone7.every(Boolean)?"在籍なし":"朝食担当"):(pm?offs+"+前"+pm:offs)));
-  for(let i=1;i<D-1;i++)if(!work(all[p][i])&&work(all[p][i-1])&&work(all[p][i+1]))single.push(nameOf(p)+" "+md(days[i]))});
- add(!runNg.length,"連勤上限（1・2は"+cfg.run12+"日、3〜5・7は"+cfg.run35+"日）　最大連勤："+runInfo.join("、")+(runNg.length?"（超過："+runNg.join("、")+"）":""));
- const offBad=labels.some((p,k)=>{const o=all[p].filter((x,i)=>!work(x)&&!(k===5&&(cfg.gone7[i]||cfg.lock7[i]))).length;if(k===5&&cfg.gone7.every((g,i)=>g||cfg.lock7[i]))return false;return k<5?o!==cfg.offReg[k]:(o<cfg.off7min||o>cfg.off7max)});
- add(!offBad,"休みの日数（月度内）："+offInfo.join("、")+(cfg.carry.some(c=>c.mOff)?"　※「前○」は②に入れた、この月度の今回より前の休み":""));
- // hope
- let hopeNg=[];for(let p=0;p<MEMBERS;p++)for(let i=0;i<D;i++)if(cfg.hope[p][i]&&work(all[p][i]))hopeNg.push(nameOf(p)+" "+md(days[i]));
- add(!hopeNg.length,"希望休はすべて休み"+(hopeNg.length?"（入らなかった："+hopeNg.join("、")+"）":""));
- let fN=0,fNg=[];for(let p=0;p<MEMBERS;p++)for(let i=0;i<D;i++)if(cfg.force[p][i]){fN++;if(!work(all[p][i]))fNg.push(nameOf(p)+" "+md(days[i]))}
- if(fN)add(!fNg.length,"出勤指定（"+fN+"件）はすべて出勤"+(fNg.length?"（守れなかった："+fNg.join("、")+"）":""));
- if(best.m){const c=best.m.cnt.map((n,k)=>nameOf(k)+"="+n).join("、");const sh=best.m.short.reduce((a,b)=>a+b,0);
-  add(true,"まかない当番："+c+(sh?"（中1日を"+sh+"回使用）":"（全員中2日以上）")+"・連勤中2回まで");
-  const rd=best.m.rot.map((k,i)=>k>=0?nameOf(k)+" "+md(days[i]):null).filter(Boolean);
-  if(rd.length)out.push({ok:null,txt:"正社員の朝食番（Ⓐ）："+rd.join("、")+"　→ 次回は「"+nameOf(best.m.ptr)+"」から（メンバー名・ルール設定で変更）"});
-  const rmiss=cfg.Rd.map((r,i)=>r&&best.m.rot[i]<0?md(days[i]):null).filter(Boolean);
-  if(rmiss.length)out.push({ok:false,txt:"朝食番に入れる正社員がいない日："+rmiss.join("・")});}
- else add(false,"まかない当番を条件どおりに割り振れませんでした（もう一度作成してください）");
- if(single.length)out.push({ok:null,txt:"単発の休み："+single.join("、")});
- 
- return out}
+async function setMe(blob){
+  let raw;try{raw=await ac().decodeAudioData(await blob.arrayBuffer())}catch(e){msg('録音を読み込めませんでした。');return}
+  lastRaw=raw;meRaw=raw;meBuf=prep(raw);meWav=toWav(raw);$('playMe').disabled=false;cur.lastMe=packWav(raw);cur.mePacked=true;save(cur);
+  meT=pitchTrack(meBuf);if(!meT){last=null;msg('声がうまく取れませんでした。もう少し大きめの声で試してください。');renderShape();drawPlot();return}
+  score(true);
+}
+function score(record,note){
+  if(!refT||!meT)return;last=compare(refT.p,meT.p);const r=last;
+  if(record&&lastRaw&&r.score>=(cur.bestScore??-1)){cur.bestMe=packWav(lastRaw);cur.bestScore=r.score;renderBest();r.newBest=true}
+  if(record){cur.attempts.push({score:r.score,t:Date.now()});if(cur.attempts.length>100)cur.attempts.shift();save(cur);renderHist()}
+  const m=r.newBest?'自己ベスト更新！この声を保存しました':r.score>=85?'かなり近いです':r.score>=65?'いい感じ、あと少し':r.score>=45?'形は合ってきています':'お手本をよく聞いてもう一回';
+  $('result').innerHTML=`<div class="big"><span class="n">${r.score}</span><span>点 ・ ${m}</span></div>`+(record?'':`<p class="note" style="margin:0">${esc(note||'範囲を変えたので再計算しました（記録には残りません）')}</p>`)+
+    (r.fb.length?`<ul class="fb">${r.fb.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">大きくずれている所はありません。</p>');
+  renderShape();drawPlot();
+}
+function renderHist(){const a=cur.attempts.slice(-20);$('histWrap').innerHTML=a.length?`<p class="note" style="margin:14px 0 0">最近の点数（最高 ${Math.max(...cur.attempts.map(x=>x.score))} 点）</p><div class="hist">${a.map(x=>`<div style="height:${Math.max(4,x.score)}%" title="${x.score}点"></div>`).join('')}</div>`:''}
 
-let pngBlob=null,xlsxBlob=null;
-function makeXlsx(res){const {days,all}=res;
- const dates=days.map(d=>{const w=wdOf(d);return{d:d.getDate(),m:d.getMonth()+1,w:WD[w],mw:w<3}});
- const R=p=>({name:nameOf(p),cells:all[p],count:p!==5,mk:p<5});
- const rows=[R(0),R(1),R(2),R(3),R(4),null,R(5),null,R(6),R(7)];
- const s0=md(days[0]),s1=md(days[days.length-1]);
- return buildXlsx({title:days[0].getFullYear()+" キッチン シフト表　"+s0+"〜"+s1,sheetName:(days[0].getMonth()+1)+"月"+days[0].getDate()+"日〜"+(days[days.length-1].getMonth()+1)+"月"+days[days.length-1].getDate()+"日",dates,rows,
-  legend:["A＝朝食番　B＝日勤　Ⓑ＝まかない当番　Ⓐ＝朝食番＋日勤（1〜5はまかないも）　／＝休み　×＝希望休"]})}
-function showResult(res){$("resultCard").classList.remove("hidden");
- const cv=drawImage(res);pngBlob=null;xlsxBlob=null;
- cv.toBlob(b=>{if(lastResult===res){pngBlob=b;$("resultImg").src=URL.createObjectURL(b)}},"image/png");
- try{xlsxBlob=makeXlsx(res)}catch(e){}
- const ul=$("checks");ul.innerHTML="";checks(res).forEach(c=>{const li=document.createElement("li");li.innerHTML=(c.ok===true?"<span class='ok'>✓</span> ":c.ok===false?"<span class='ng'>⚠</span> ":"・ ")+escapeHtml(c.txt);ul.appendChild(li)});
- $("resultCard").scrollIntoView({behavior:"smooth",block:"start"})}
+/* ---------- 再生（線の上を縦線が動く） ---------- */
+let player=null,raf=0;
+let mix=null;
+function stop(){try{player&&player.pause()}catch(e){}player=null;if(mix){mix.forEach(n=>{try{n.stop()}catch(e){}});mix=null}cancelAnimationFrame(raf);cursor=null}
+function updMix(){$('playMix').disabled=!(refRaw&&meRaw&&refT&&meT)}
+function peak(b,s0,s1){const d=b.getChannelData(0),a=Math.floor(d.length*s0),e=Math.floor(d.length*s1);let p=0;for(let i=a;i<e;i+=2)p=Math.max(p,Math.abs(d[i]));return p||1}
+// 声の出だしをそろえて同時に再生（お手本=左寄り、自分=右寄り）
+$('playMix').onclick=async()=>{
+  if(!(refRaw&&meRaw&&refT&&meT))return;stop();const c=ac();try{await c.resume()}catch(e){}
+  const r0=cur.trim[0]*refRaw.duration,r1=cur.trim[1]*refRaw.duration,rl=r1-r0;
+  const rv=refT.a*rl,mv=meT.a*meRaw.duration,lead=Math.max(rv,mv),T0=c.currentTime+.08,nodes=[];
+  const src=(buf,when,off,dur,pan,gain)=>{const s=c.createBufferSource();s.buffer=buf;const g=c.createGain();g.gain.value=gain;s.connect(g);
+    let o=g;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);o=p}o.connect(c.destination);s.start(when,off,dur);nodes.push(s);return s};
+  const a=src(refRaw,T0+lead-rv,r0,rl,-.45,.75/peak(refRaw,cur.trim[0],cur.trim[1]));
+  const b=src(meRaw,T0+lead-mv,0,meRaw.duration,.45,.75/peak(meRaw,0,1));
+  mix=nodes;let ended=0;const done=()=>{if(++ended>=2&&mix===nodes){mix=null;cursor=null;drawPlot()}};a.onended=done;b.onended=done;
+  const tick=()=>{if(mix!==nodes)return;const t=(c.currentTime-(T0+lead-rv))/rl;cursor=(t-refT.a)/(refT.b-refT.a)*(N-1);drawPlot();raf=requestAnimationFrame(tick)};
+  raf=requestAnimationFrame(tick);
+};
+function play(blob,who){
+  stop();try{const u=URL.createObjectURL(blob),p=new Audio(u);player=p;p.preservesPitch=true;p.playbackRate=$('slow').checked?.7:1;
+    const tick=()=>{if(player!==p)return;const d=p.duration;
+      if(d&&isFinite(d)){const t=p.currentTime/d,T=who==='ref'?refT:who==='me'?meT:null;
+        if(T){const i=(t-T.a)/(T.b-T.a)*(N-1);if(who==='ref')cursor=i;else{const b=Math.round(i);cursor=last&&b>=0&&b<N?last.inv[b]:null}}}
+      drawPlot();if(!p.ended&&!p.paused)raf=requestAnimationFrame(tick);else{cursor=null;drawPlot()}};
+    p.onplay=()=>{raf=requestAnimationFrame(tick)};p.play().catch(()=>{})}catch(e){}}
+$('playRef').onclick=()=>refWav&&play(refWav,'ref');
+$('playMe').onclick=()=>meWav&&play(meWav,'me');
+function renderBest(){const b=$('playBest');b.hidden=!cur||!cur.bestMe;if(!b.hidden)b.textContent=`▶ 最高得点の声（${cur.bestScore}点）`}
+$('playBest').onclick=async()=>{if(!cur.bestMe)return;try{const raw=await ac().decodeAudioData(await cur.bestMe.arrayBuffer());play(toWav(raw),'best')}catch(e){}};
 
-// ---------- image ----------
-function drawImage(res){const {days,all}=res;const D=days.length;
- const x0=40,y0=130,nameW=150,cw=85,hdrH=56,rh=64,nrows=16;const x1=x0+nameW+cw*D;const W=x1+300;
- const yb=y0+2*hdrH,ybot=yb+rh*nrows,H=ybot+110;
- const cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
- const F='"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
- g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#000";g.strokeStyle="#000";g.textBaseline="middle";
- const text=(s,x,y,sz,bold,al)=>{g.font=(bold?"700 ":"400 ")+sz+"px "+F;g.textAlign=al||"center";g.fillText(s,x,y)};
- const line=(a,b,c,d,w)=>{g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
- text(String(days[0].getFullYear()),x0+10,y0-45,44,false,"left");
- text("キッチン　シフト表",x0+nameW+10,y0-45,44,true,"left");
- {g.font="700 44px "+F;const tw=g.measureText("キッチン　シフト表").width;const mx=Math.max((x0+x1)/2,x0+nameW+10+tw+60+g.measureText("12月").width/2);text(getsudo().m+"月",mx,y0-45,44,true)}
- line(x0+nameW,y0-8,x1-60,y0-8,3);
- g.lineWidth=4;g.strokeRect(x0,y0-80,x1-x0,ybot-(y0-80));
- line(x0,y0-12,x0+nameW,y0-12,3);
- [y0,y0+hdrH,yb].forEach(y=>line(x0,y,x1,y,3));
- for(let k=1;k<=nrows;k++)line(x0,yb+rh*k,x1,yb+rh*k,2);
- line(x0+nameW,y0-80,x0+nameW,ybot,3);
- for(let i=1;i<D;i++)line(x0+nameW+cw*i,y0,x0+nameW+cw*i,ybot,2);
- days.forEach((d,i)=>{const cx=x0+nameW+cw*i+cw/2;text(String(d.getDate()),cx,y0+hdrH/2,36,true);text(WD[wdOf(d)],cx,y0+hdrH*1.5,30,false)});
- const layout=[0,1,2,3,4,null,5,null,6,7];
- layout.forEach((p,r)=>{if(p===null)return;const yt=yb+rh*r,cy=yt+rh/2;g.fillStyle="#555";
-  const nm=nameOf(p);let sz=34;g.font="400 "+sz+"px "+F;while(g.measureText(nm).width>nameW-16&&sz>14){sz--;g.font="400 "+sz+"px "+F}
-  text(nm,x0+nameW/2,cy,sz,false);g.fillStyle="#000";
-  all[p].forEach((c,i)=>{const xl=x0+nameW+cw*i,cx=xl+cw/2;
-   if(c==="B"||c==="A")text(c,cx,cy+2,46,false);
-   else if(c==="Ⓑ"||c==="Ⓐ"){text(c==="Ⓑ"?"B":"A",cx,cy+2,46,false);g.lineWidth=3;g.beginPath();g.ellipse(cx,cy,30,26,0,0,Math.PI*2);g.stroke()}
-   else if(c==="／")line(xl+6,yt+rh-6,xl+cw-6,yt+6,3);
-   else if(c==="×"){line(xl+8,yt+8,xl+cw-8,yt+rh-8,3);line(xl+8,yt+rh-8,xl+cw-8,yt+8,3)}})});
- text("A＝朝食番　B＝日勤　Ⓑ＝まかない当番　Ⓐ＝朝食番＋日勤（1〜5はまかないも）　／＝休み　×＝希望休",x0,ybot+50,32,false,"left");
- return cv}
+/* ---------- 録音 ---------- */
+$('nr').checked=nrOn;$('nr').onchange=()=>{nrOn=$('nr').checked;try{localStorage.setItem('kansai-nr',nrOn?'1':'0')}catch(e){}if(cur)openPhrase(cur.id)};
+const canMic=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder&&window.isSecureContext);
+async function toggleRec(target,btn,label){
+  if(recorder){recorder.stop();return}
+  stop();let stream;try{ac().resume();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){$('micWarn').hidden=false;msg('マイクが使えませんでした。ブラウザのサイト設定でマイクを許可するか、「ファイルから」を使ってください。');return}
+  const chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  recorder.onstop=()=>{clearTimeout(recTimer);stream.getTracks().forEach(t=>t.stop());const b=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});recorder=null;btn.classList.remove('rec');btn.textContent=label;
+    target==='ref'?setRef(b):setMe(b)};
+  recorder.start();btn.classList.add('rec');btn.textContent='■ 止める';recTimer=setTimeout(()=>recorder&&recorder.stop(),target==='ref'?10000:6000);
+}
+$('recRef').onclick=()=>toggleRec('ref',$('recRef'),'● お手本を録音');
+$('recMe').onclick=()=>{if(!cur.ref){msg('先にお手本の声を入れてください。');return}toggleRec('me',$('recMe'),'● 自分を録音')};
+$('fileRef').onchange=e=>{const f=e.target.files[0];if(f){ac().resume();setRef(f)}e.target.value=''};
+$('fileMe').onchange=e=>{const f=e.target.files[0];if(f){if(!cur.ref){msg('先にお手本の声を入れてください。');return}ac().resume();setMe(f)}e.target.value=''};
+if(!canMic){$('micWarn').hidden=false;$('recRef').hidden=true;$('recMe').hidden=true}
 
-// ---------- export ----------
-// ---- minimal xlsx writer (no external library) ----
-function buildXlsx(o){
- // o: {title, sheetName, dates:[{d:Number,m:Number,w:String,mw:Bool}], rows:[{name, cells:[...]}|null], legend:[String]}
- const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
- const col=n=>{let s="";n++;while(n){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s};
- const D=o.dates.length;const rowsXml=[];
- const cStr=(ref,v,s)=>'<c r="'+ref+'" t="inlineStr" s="'+s+'"><is><t>'+esc(v)+'</t></is></c>';
- const cEmpty=(ref,s)=>'<c r="'+ref+'" s="'+s+'"/>';
- const cF=(ref,f,s)=>'<c r="'+ref+'" s="'+s+'"><f>'+esc(f)+'</f></c>';
- const lastCol=col(D);const offCol=col(D+1),mkCol=col(D+2);
- rowsXml.push('<row r="1" ht="24" customHeight="1">'+cStr("A1",o.title,1)+'</row>');
- let r2='<row r="2" ht="28" customHeight="1">'+cStr("A2","",2),r3='<row r="3" ht="24" customHeight="1">'+cStr("A3","",2);
- o.dates.forEach((x,i)=>{const c=col(i+1);r2+=cStr(c+"2",(x.d===1||i===0?x.m+"/":"")+x.d,x.mw?8:2);r3+=cStr(c+"3",x.w,x.mw?8:2)});
- r2+=cStr(offCol+"2","休日数",2)+cStr(mkCol+"2","まかない",2);r3+=cStr(offCol+"3","",2)+cStr(mkCol+"3","",2);
- rowsXml.push(r2+'</row>',r3+'</row>');
- let rn=4;
- o.rows.forEach(row=>{let x='<row r="'+rn+'" ht="40" customHeight="1">';
-  if(!row){x+=cEmpty("A"+rn,3);for(let i=0;i<D;i++)x+=cEmpty(col(i+1)+rn,o.dates[i].mw?4:3);x+=cEmpty(offCol+rn,3)+cEmpty(mkCol+rn,3)}
-  else{x+=cStr("A"+rn,row.name,5);
-   row.cells.forEach((v,i)=>{const ref=col(i+1)+rn,mw=o.dates[i].mw;const s=v==="×"?(mw?7:6):(v==="Ⓑ"||v==="Ⓐ")?(mw?10:9):(mw?4:3);x+=v?cStr(ref,v,s):cEmpty(ref,s)});
-   const rg="B"+rn+":"+lastCol+rn;
-   x+=row.count?cF(offCol+rn,'COUNTIF('+rg+',"／")+COUNTIF('+rg+',"×")',3):cEmpty(offCol+rn,3);
-   x+=row.mk?cF(mkCol+rn,'COUNTIF('+rg+',"Ⓑ")+COUNTIF('+rg+',"Ⓐ")',3):cEmpty(mkCol+rn,3)}
-  rowsXml.push(x+'</row>');rn++});
- rn++;
- (o.legend||[]).forEach(t=>{rowsXml.push('<row r="'+rn+'">'+cStr("A"+rn,t,0)+'</row>');rn++});
- const cols='<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="'+(D+1)+'" width="5.2" customWidth="1"/><col min="'+(D+2)+'" max="'+(D+3)+'" width="8" customWidth="1"/></cols>';
- const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="3" topLeftCell="B4" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/>'+cols+'<sheetData>'+rowsXml.join("")+'</sheetData><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>';
- const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
-  '<fonts count="6"><font><sz val="11"/><name val="游ゴシック"/><family val="3"/><charset val="128"/></font><font><b/><sz val="14"/><name val="游ゴシック"/><family val="3"/><charset val="128"/></font><font><b/><sz val="11"/><name val="游ゴシック"/><family val="3"/><charset val="128"/></font><font><b/><sz val="12"/><color rgb="FFB5462F"/><name val="游ゴシック"/><family val="3"/><charset val="128"/></font><font><sz val="13"/><name val="游ゴシック"/><family val="3"/><charset val="128"/></font><font><b/><sz val="15"/><name val="游ゴシック"/><family val="3"/><charset val="128"/></font></fonts>'+
-  '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6EEF6"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F3F3"/><bgColor indexed="64"/></patternFill></fill></fills>'+
-  '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>'+
-  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
-  '<cellXfs count="11">'+
-  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
-  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
-  '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-  '<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-  '<xf numFmtId="0" fontId="4" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-  '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-  '<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-  '<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-  '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-  '<xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-  '<xf numFmtId="0" fontId="5" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
-  '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
- const files=[
-  ["[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
-  ["_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-  ["xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+esc(o.sheetName)+'" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'],
-  ["xl/_rels/workbook.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-  ["xl/styles.xml",styles],
-  ["xl/worksheets/sheet1.xml",sheet]];
- return zipStore(files)}
-function zipStore(files){
- const enc=new TextEncoder();const T=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T.push(c>>>0)}
- const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
- const parts=[],cent=[];let off=0;
- const u16=v=>[v&255,(v>>>8)&255],u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
- files.forEach(([name,txt])=>{const nb=enc.encode(name),db=enc.encode(txt),c=crc(db);
-  const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0)]);
-  parts.push(lh,nb,db);
-  cent.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(db.length),...u32(db.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nb);
-  off+=lh.length+nb.length+db.length});
- const cs=cent.reduce((a,b)=>a+b.length,0);
- const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cs),...u32(off),...u16(0)]);
- return new Blob([...parts,...cent,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
-
-let downloadsApi=null;
-const standalone=(()=>{try{return window.top===window.self&&!window.claude}catch(e){return false}})();
-if(standalone){const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
- downloadsApi={save:async({filename,data})=>{
-  if(isIOS&&navigator.canShare){const f=new File([data],filename,{type:data.type});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==="AbortError")return}}}
-  const u=URL.createObjectURL(data);const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}};
- $("dlBtn").classList.remove("hidden");$("xlsxBtn").classList.remove("hidden")}
-(async()=>{try{if(!window.claude||!window.claude.use)return;const d=await window.claude.use("downloads");if(d){downloadsApi=d;$("dlBtn").classList.remove("hidden");$("xlsxBtn").classList.remove("hidden")}}catch(e){}})();
-async function saveFile(btn,label,filename,getBlob){if(!lastResult||!downloadsApi)return;btn.disabled=true;btn.textContent="準備中…";
- try{let b=getBlob();for(let t=0;!b&&t<50;t++){await new Promise(r=>setTimeout(r,100));b=getBlob()}if(!b)throw new Error("no file");
-  if(!standalone)btn.textContent="確認画面を待っています…";await downloadsApi.save({filename,data:b})}
- catch(e){if(!(e&&/cancel|declin|abort/i.test(String(e.code||e.message||""))))$("runStatus").textContent=label+"を保存できませんでした。"}
- finally{btn.disabled=false;btn.textContent=label}}
-$("dlBtn").addEventListener("click",()=>saveFile($("dlBtn"),"画像をダウンロード","shift_"+key(lastResult.days[0])+".png",()=>pngBlob));
-
-$("xlsxBtn").addEventListener("click",()=>saveFile($("xlsxBtn"),"Excelで保存","shift_"+key(lastResult.days[0])+".xlsx",()=>xlsxBlob||(xlsxBlob=makeXlsx(lastResult))));
-$("copyBtn").addEventListener("click",async()=>{if(!lastResult)return;const {days,all}=lastResult;
- let t="\t"+days.map(md).join("\t")+"\n\t"+days.map(d=>WD[wdOf(d)]).join("\t")+"\n";all.forEach((r,p)=>{t+=nameOf(p)+"\t"+r.join("\t")+"\n"});
- try{await navigator.clipboard.writeText(t);$("copyBtn").textContent="コピーしました"}catch(e){$("copyBtn").textContent="コピーできませんでした"}
- setTimeout(()=>$("copyBtn").textContent="表をテキストでコピー",2000)});
-})();
+/* ---------- 起動 ---------- */
+(async()=>{await openDB();phrases=(await loadAll()).sort((a,b)=>b.created-a.created);renderList();
+  const h=location.hash.replace('#p-','');const p=h&&phrases.find(x=>x.id.replace(/[^a-z0-9]/gi,'')===h);if(p)openPhrase(p.id)})();
+addEventListener('hashchange',()=>{if(!location.hash&&cur)goHome()});
+}
 </script>
 </body>
 </html>
